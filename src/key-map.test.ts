@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest';
+import { KeyMap, type Keyable } from './key-map.js';
+
+class UserId implements Keyable {
+  readonly value: string;
+
+  constructor(value: string) {
+    this.value = value;
+  }
+
+  key(): string {
+    return this.value;
+  }
+}
+
+describe('KeyMap', () => {
+  it('should find a value by an equal but different key', () => {
+    const map = new KeyMap<UserId, string>();
+    map.set(new UserId('u1'), 'Ada');
+
+    expect(map.get(new UserId('u1'))).toBe('Ada');
+    expect(map.has(new UserId('u1'))).toBe(true);
+  });
+
+  it('should return undefined for a missing key', () => {
+    const map = new KeyMap<UserId, string>();
+    expect(map.get(new UserId('u1'))).toBeUndefined();
+    expect(map.has(new UserId('u1'))).toBe(false);
+  });
+
+  it('should replace the value and keep the original key for an equal key', () => {
+    const original = new UserId('u1');
+    const map = new KeyMap<UserId, string>([[original, 'Ada']]);
+    map.set(new UserId('u1'), 'Grace');
+
+    expect(map.size).toBe(1);
+    expect(map.get(original)).toBe('Grace');
+    expect([...map.keys()][0]).toBe(original);
+  });
+
+  it('should delete by an equal key', () => {
+    const map = new KeyMap<UserId, string>([[new UserId('u1'), 'Ada']]);
+
+    expect(map.delete(new UserId('u1'))).toBe(true);
+    expect(map.delete(new UserId('u1'))).toBe(false);
+    expect(map.size).toBe(0);
+  });
+
+  it('should iterate in insertion order', () => {
+    const map = new KeyMap<UserId, number>([
+      [new UserId('b'), 1],
+      [new UserId('a'), 2],
+    ]);
+
+    expect([...map.keys()].map((k) => k.value)).toEqual(['b', 'a']);
+    expect([...map.values()]).toEqual([1, 2]);
+    expect([...map].map(([k, v]) => `${k.value}${String(v)}`)).toEqual([
+      'b1',
+      'a2',
+    ]);
+  });
+
+  it('should call forEach with value, key and map', () => {
+    const key = new UserId('u1');
+    const map = new KeyMap<UserId, string>([[key, 'Ada']]);
+    const calls: unknown[] = [];
+    map.forEach((value, k, m) => calls.push([value, k, m]));
+
+    expect(calls).toEqual([['Ada', key, map]]);
+  });
+
+  it('should be empty after clear', () => {
+    const map = new KeyMap<UserId, string>([[new UserId('u1'), 'Ada']]);
+    map.clear();
+
+    expect(map.size).toBe(0);
+  });
+});

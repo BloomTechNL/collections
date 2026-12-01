@@ -1,0 +1,124 @@
+import { describe, it, expect } from 'vitest';
+import { HashMap, type Hashable } from './hash-map.js';
+
+class Point implements Hashable<Point> {
+  readonly x: number;
+  readonly y: number;
+
+  constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+  }
+
+  hash(): number {
+    return this.x * 31 + this.y;
+  }
+
+  equals(other: Point): boolean {
+    return this.x === other.x && this.y === other.y;
+  }
+}
+
+class Collider implements Hashable<Collider> {
+  readonly id: string;
+
+  constructor(id: string) {
+    this.id = id;
+  }
+
+  hash(): number {
+    return 0;
+  }
+
+  equals(other: Collider): boolean {
+    return this.id === other.id;
+  }
+}
+
+describe('HashMap', () => {
+  it('should find a value by an equal but different key', () => {
+    const map = new HashMap<Point, string>();
+    map.set(new Point(1, 2), 'a');
+
+    expect(map.get(new Point(1, 2))).toBe('a');
+    expect(map.has(new Point(1, 2))).toBe(true);
+  });
+
+  it('should return undefined for a missing key', () => {
+    const map = new HashMap<Point, string>();
+    expect(map.get(new Point(1, 2))).toBeUndefined();
+    expect(map.has(new Point(1, 2))).toBe(false);
+  });
+
+  it('should replace the value and keep the original key for an equal key', () => {
+    const original = new Point(1, 2);
+    const map = new HashMap<Point, string>([[original, 'a']]);
+    map.set(new Point(1, 2), 'b');
+
+    expect(map.size).toBe(1);
+    expect(map.get(original)).toBe('b');
+    expect([...map.keys()][0]).toBe(original);
+  });
+
+  it('should keep keys with the same hash apart', () => {
+    const map = new HashMap<Collider, number>([
+      [new Collider('a'), 1],
+      [new Collider('b'), 2],
+    ]);
+
+    expect(map.size).toBe(2);
+    expect(map.get(new Collider('a'))).toBe(1);
+    expect(map.get(new Collider('b'))).toBe(2);
+  });
+
+  it('should delete only the matching key from a shared bucket', () => {
+    const map = new HashMap<Collider, number>([
+      [new Collider('a'), 1],
+      [new Collider('b'), 2],
+    ]);
+
+    expect(map.delete(new Collider('a'))).toBe(true);
+    expect(map.delete(new Collider('a'))).toBe(false);
+    expect(map.has(new Collider('a'))).toBe(false);
+    expect(map.get(new Collider('b'))).toBe(2);
+    expect(map.size).toBe(1);
+  });
+
+  it('should return false when deleting a missing key', () => {
+    expect(new HashMap<Point, string>().delete(new Point(0, 0))).toBe(false);
+  });
+
+  it('should iterate in insertion order across buckets', () => {
+    const map = new HashMap<Point, string>();
+    map.set(new Point(2, 0), 'first');
+    map.set(new Point(1, 0), 'second');
+    map.set(new Point(2, 0), 'updated');
+
+    expect([...map.values()]).toEqual(['updated', 'second']);
+    expect([...map].map(([key, value]) => `${String(key.x)}:${value}`)).toEqual(
+      ['2:updated', '1:second'],
+    );
+  });
+
+  it('should call forEach with value, key and map', () => {
+    const key = new Point(1, 1);
+    const map = new HashMap<Point, string>([[key, 'a']]);
+    const calls: unknown[] = [];
+    map.forEach((value, k, m) => calls.push([value, k, m]));
+
+    expect(calls).toEqual([['a', key, map]]);
+  });
+
+  it('should be empty after clear', () => {
+    const map = new HashMap<Point, string>([[new Point(1, 1), 'a']]);
+    map.clear();
+
+    expect(map.size).toBe(0);
+    expect(map.has(new Point(1, 1))).toBe(false);
+  });
+
+  it('should return itself from set for chaining', () => {
+    const map = new HashMap<Point, number>();
+    expect(map.set(new Point(0, 0), 1).set(new Point(0, 1), 2).size).toBe(2);
+  });
+});

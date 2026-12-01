@@ -1,0 +1,105 @@
+# Collections
+
+Maps and sets for TypeScript that compare keys by value instead of by reference.
+
+A native `Map` or `Set` treats two objects as different keys even when they hold the same data. `@bloom-group/collections` gives you two ways to say when keys are the same:
+
+- **`Keyable`** values have a unique `key()` (a string or number). Use **`KeyMap`** and **`KeySet`**. This is the simplest and fastest choice when a value has a natural ID.
+- **`Hashable`** values have `hash()` and `equals()`. Use **`HashMap`** and **`HashSet`**. Use this when equality depends on several fields and you don't want to build a string key.
+
+## Installation
+
+```bash
+npm install @bloom-group/collections
+```
+
+The package is ESM-only and has no runtime dependencies. Import from the root, or from `/hash-map`, `/hash-set`, `/key-map` or `/key-set`.
+
+## KeyMap and KeySet
+
+```ts
+import { KeyMap, KeySet, type Keyable } from '@bloom-group/collections';
+
+class UserId implements Keyable {
+  readonly value: string;
+
+  constructor(value: string) {
+    this.value = value;
+  }
+
+  key(): string {
+    return this.value;
+  }
+}
+
+const names = new KeyMap<UserId, string>();
+names.set(new UserId('u1'), 'Ada');
+names.get(new UserId('u1')); // 'Ada'
+
+const ids = new KeySet([new UserId('u1'), new UserId('u1')]);
+ids.size; // 1
+```
+
+`key()` must be unique: two values with the same key count as the same key.
+
+## HashMap and HashSet
+
+```ts
+import { HashMap, HashSet, type Hashable } from '@bloom-group/collections';
+
+class Point implements Hashable<Point> {
+  readonly x: number;
+  readonly y: number;
+
+  constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+  }
+
+  hash(): number {
+    return this.x * 31 + this.y;
+  }
+
+  equals(other: Point): boolean {
+    return this.x === other.x && this.y === other.y;
+  }
+}
+
+const labels = new HashMap<Point, string>([[new Point(0, 0), 'origin']]);
+labels.get(new Point(0, 0)); // 'origin'
+
+const visited = new HashSet<Point>();
+visited.add(new Point(1, 2)).add(new Point(1, 2));
+visited.size; // 1
+```
+
+Equal values must have the same hash. Different values may share a hash; `equals` tells them apart.
+
+## Behaviour
+
+The four types follow the `Map` and `Set` APIs: `size`, `get`, `has`, `set` or `add` (both return the collection), `delete`, `clear`, `forEach`, `keys`, `values`, `entries` and iteration. Each constructor takes an optional iterable of entries or values.
+
+- Iteration follows insertion order.
+- Setting or adding a value equal to an existing one keeps the original key. A map replaces the value.
+- Keys must not change in a way that changes their `key()`, `hash()` or `equals()` while they are in a collection.
+
+## API
+
+| Export         | Entry point | Description                                     |
+| -------------- | ----------- | ----------------------------------------------- |
+| `Keyable`      | `/key-map`  | Interface with `key(): string \| number`        |
+| `KeyMap<K,V>`  | `/key-map`  | Map with `Keyable` keys                         |
+| `KeySet<T>`    | `/key-set`  | Set of `Keyable` values                         |
+| `Hashable<T>`  | `/hash-map` | Interface with `hash(): number` and `equals(T)` |
+| `HashMap<K,V>` | `/hash-map` | Map with `Hashable` keys                        |
+| `HashSet<T>`   | `/hash-set` | Set of `Hashable` values                        |
+
+Everything is also exported from the root entry point.
+
+## Contributing and releases
+
+Use `npm run deps:install` to install (it audits the frozen lockfile first and installs without lifecycle scripts), and run `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` before pushing to `main`. Releases are published from GitHub Actions with provenance: bump `version` in `package.json`, push to `main`, then run **CI and npm release** with that version. See [AGENTS.md](AGENTS.md) for the full process and settings.
+
+## License
+
+MIT

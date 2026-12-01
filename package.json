@@ -1,0 +1,85 @@
+{
+  "name": "@bloom-group/collections",
+  "version": "0.1.0",
+  "description": "Maps and sets for TypeScript that compare keys by value: HashMap and HashSet for Hashable values, KeyMap and KeySet for Keyable values.",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./hash-map": {
+      "types": "./lib/hash-map.d.ts",
+      "default": "./lib/hash-map.js"
+    },
+    "./hash-set": {
+      "types": "./lib/hash-set.d.ts",
+      "default": "./lib/hash-set.js"
+    },
+    "./key-map": {
+      "types": "./lib/key-map.d.ts",
+      "default": "./lib/key-map.js"
+    },
+    "./key-set": {
+      "types": "./lib/key-set.d.ts",
+      "default": "./lib/key-set.js"
+    }
+  },
+  "files": [
+    "lib",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepare": "husky",
+    "prepublishOnly": "npm run deps:audit && npm run typecheck && npm test && npm run build",
+    "lint": "eslint src --max-warnings=0",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "deps:audit": "pnpm audit --audit-level low",
+    "deps:install": "pnpm install --frozen-lockfile --lockfile-only --ignore-scripts && npm run deps:audit && pnpm install --frozen-lockfile --ignore-scripts && npm run prepare"
+  },
+  "keywords": [
+    "collections",
+    "map",
+    "set",
+    "hashmap",
+    "hashset",
+    "hashable",
+    "value-equality",
+    "typescript"
+  ],
+  "author": "Bloom Group",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BloomTechNL/collections.git"
+  },
+  "homepage": "https://github.com/BloomTechNL/collections#readme",
+  "bugs": {
+    "url": "https://github.com/BloomTechNL/collections/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24",
+    "eslint": "^10.15.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.0.5"
+  },
+  "packageManager": "pnpm@12.8.1"
+}

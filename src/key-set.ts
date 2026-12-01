@@ -1,0 +1,49 @@
+import { KeyMap, type Keyable } from './key-map.js';
+
+/**
+ * A set that compares values by their `key()` instead of by reference.
+ *
+ * Iterates in insertion order, like `Set`. Adding a value with an existing key
+ * keeps the original one.
+ */
+export class KeySet<T extends Keyable> implements Iterable<T> {
+  private readonly items = new KeyMap<T, T>();
+
+  constructor(values?: Iterable<T>) {
+    if (values === undefined) return;
+    for (const value of values) this.add(value);
+  }
+
+  get size(): number {
+    return this.items.size;
+  }
+
+  has(value: T): boolean {
+    return this.items.has(value);
+  }
+
+  add(value: T): this {
+    if (!this.items.has(value)) this.items.set(value, value);
+    return this;
+  }
+
+  delete(value: T): boolean {
+    return this.items.delete(value);
+  }
+
+  clear(): void {
+    this.items.clear();
+  }
+
+  forEach(callback: (value: T, set: this) => void): void {
+    for (const value of this.items.keys()) callback(value, this);
+  }
+
+  values(): Generator<T, undefined, undefined> {
+    return this.items.keys();
+  }
+
+  [Symbol.iterator](): Generator<T, undefined, undefined> {
+    return this.values();
+  }
+}
