@@ -1,6 +1,6 @@
 {
   "name": "@bloom-group/collections",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Maps and sets for TypeScript that compare keys by value: HashMap and HashSet for Hashable values, KeyMap and KeySet for Keyable values.",
   "type": "module",
   "main": "lib/index.js",
