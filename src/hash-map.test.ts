@@ -121,4 +121,56 @@ describe('HashMap', () => {
     const map = new HashMap<Point, number>();
     expect(map.set(new Point(0, 0), 1).set(new Point(0, 1), 2).size).toBe(2);
   });
+
+  it('should accept strings and numbers as keys', () => {
+    const map = new HashMap<string | number, string>([
+      ['a', 'string'],
+      [1, 'number'],
+    ]);
+    map.set('a', 'updated');
+
+    expect(map.size).toBe(2);
+    expect(map.get('a')).toBe('updated');
+    expect(map.get(1)).toBe('number');
+    expect(map.has('1')).toBe(false);
+    expect(map.delete(1)).toBe(true);
+    expect([...map.keys()]).toEqual(['a']);
+  });
+
+  it('should compare number keys like Map does', () => {
+    const map = new HashMap<number, string>([
+      [NaN, 'nan'],
+      [0, 'zero'],
+    ]);
+
+    expect(map.get(NaN)).toBe('nan');
+    expect(map.get(-0)).toBe('zero');
+  });
+
+  it('should keep a number key apart from a Hashable with that hash', () => {
+    const map = new HashMap<number | Point, string>([
+      [33, 'number'],
+      [new Point(1, 2), 'point'],
+    ]);
+
+    expect(map.size).toBe(2);
+    expect(map.get(33)).toBe('number');
+    expect(map.get(new Point(1, 2))).toBe('point');
+  });
+
+  it('should use hash() and equals() of a function-valued Hashable', () => {
+    interface Tag extends Hashable<Tag> {
+      readonly id: string;
+    }
+    const makeTag = (id: string): Tag =>
+      Object.assign(() => id, {
+        id,
+        hash: () => id.length,
+        equals: (other: Tag) => other.id === id,
+      });
+    const map = new HashMap<Tag, number>([[makeTag('a'), 1]]);
+
+    expect(map.get(makeTag('a'))).toBe(1);
+    expect(map.has(makeTag('b'))).toBe(false);
+  });
 });

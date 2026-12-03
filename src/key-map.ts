@@ -7,18 +7,30 @@ export interface Keyable {
   key(): string | number;
 }
 
+/**
+ * A `KeyMap` key: a `Keyable` value, or a string or number used as its own key.
+ *
+ * A string or number key is the same key as a `Keyable` whose `key()` returns it.
+ */
+export type KeyLike = Keyable | string | number;
+
+function idOf(key: KeyLike): string | number {
+  return typeof key === 'string' || typeof key === 'number' ? key : key.key();
+}
+
 interface Entry<K, V> {
   readonly key: K;
   value: V;
 }
 
 /**
- * A map that compares keys by their `key()` instead of by reference.
+ * A map that compares keys by their `key()` instead of by reference. Strings
+ * and numbers are also accepted as keys and compare by value.
  *
  * Iterates in insertion order, like `Map`. Setting an existing key keeps the
  * original key and replaces its value.
  */
-export class KeyMap<K extends Keyable, V> implements Iterable<[K, V]> {
+export class KeyMap<K extends KeyLike, V> implements Iterable<[K, V]> {
   private readonly items = new Map<string | number, Entry<K, V>>();
 
   constructor(entries?: Iterable<readonly [K, V]>) {
@@ -31,15 +43,15 @@ export class KeyMap<K extends Keyable, V> implements Iterable<[K, V]> {
   }
 
   get(key: K): V | undefined {
-    return this.items.get(key.key())?.value;
+    return this.items.get(idOf(key))?.value;
   }
 
   has(key: K): boolean {
-    return this.items.has(key.key());
+    return this.items.has(idOf(key));
   }
 
   set(key: K, value: V): this {
-    const id = key.key();
+    const id = idOf(key);
     const existing = this.items.get(id);
     if (existing === undefined) this.items.set(id, { key, value });
     else existing.value = value;
@@ -47,7 +59,7 @@ export class KeyMap<K extends Keyable, V> implements Iterable<[K, V]> {
   }
 
   delete(key: K): boolean {
-    return this.items.delete(key.key());
+    return this.items.delete(idOf(key));
   }
 
   clear(): void {

@@ -9,6 +9,27 @@ export interface Hashable<T = unknown> {
   equals(other: T): boolean;
 }
 
+/**
+ * A `HashMap` key: a `Hashable` value, or a string or number compared by value.
+ */
+export type HashLike<T = unknown> = Hashable<T> | string | number;
+
+function isPrimitive(key: unknown): key is string | number {
+  return typeof key === 'string' || typeof key === 'number';
+}
+
+function hashOf(key: HashLike): string | number {
+  return isPrimitive(key) ? key : key.hash();
+}
+
+function same<K extends HashLike<K>>(a: K, b: K): boolean {
+  if (isPrimitive(a) || isPrimitive(b)) {
+    // SameValueZero, like `Map`: NaN equals NaN and 0 equals -0.
+    return a === b || (a !== a && b !== b);
+  }
+  return a.equals(b);
+}
+
 interface Entry<K, V> {
   readonly key: K;
   value: V;
@@ -16,12 +37,13 @@ interface Entry<K, V> {
 
 /**
  * A map that compares keys with `hash()` and `equals()` instead of by reference.
+ * Strings and numbers are also accepted as keys and compare by value.
  *
  * Iterates in insertion order, like `Map`. Setting an existing key keeps the
  * original key and replaces its value.
  */
-export class HashMap<K extends Hashable<K>, V> implements Iterable<[K, V]> {
-  private readonly buckets = new Map<number, Entry<K, V>[]>();
+export class HashMap<K extends HashLike<K>, V> implements Iterable<[K, V]> {
+  private readonly buckets = new Map<string | number, Entry<K, V>[]>();
   private readonly order = new Set<Entry<K, V>>();
 
   constructor(entries?: Iterable<readonly [K, V]>) {
@@ -49,7 +71,7 @@ export class HashMap<K extends Hashable<K>, V> implements Iterable<[K, V]> {
     }
 
     const entry: Entry<K, V> = { key, value };
-    const hash = key.hash();
+    const hash = hashOf(key);
     const bucket = this.buckets.get(hash);
     if (bucket === undefined) this.buckets.set(hash, [entry]);
     else bucket.push(entry);
@@ -58,11 +80,11 @@ export class HashMap<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   }
 
   delete(key: K): boolean {
-    const hash = key.hash();
+    const hash = hashOf(key);
     const bucket = this.buckets.get(hash);
     if (bucket === undefined) return false;
 
-    const index = bucket.findIndex((entry) => entry.key.equals(key));
+    const index = bucket.findIndex((entry) => same(entry.key, key));
     const entry = bucket[index];
     if (entry === undefined) return false;
 
@@ -98,6 +120,6 @@ export class HashMap<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   }
 
   private find(key: K): Entry<K, V> | undefined {
-    return this.buckets.get(key.hash())?.find((entry) => entry.key.equals(key));
+    return this.buckets.get(hashOf(key))?.find((entry) => same(entry.key, key));
   }
 }

@@ -115,3 +115,18 @@ describe('KeySet', () => {
     expect(set.size).toBe(0);
   });
 });
+
+describe('sets of strings and numbers', () => {
+  it('should treat equal strings and numbers as the same value', () => {
+    for (const set of [
+      new HashSet<string | number>(['a', 1, 'a', 1]),
+      new KeySet<string | number>(['a', 1, 'a', 1]),
+    ]) {
+      expect(set.size).toBe(2);
+      expect(set.has('a')).toBe(true);
+      expect(set.has(1)).toBe(true);
+      expect(set.has('1')).toBe(false);
+      expect([...set]).toEqual(['a', 1]);
+    }
+  });
+});

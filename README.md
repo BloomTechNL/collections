@@ -7,6 +7,8 @@ A native `Map` or `Set` treats two objects as different keys even when they hold
 - **`Keyable`** values have a unique `key()` (a string or number). Use **`KeyMap`** and **`KeySet`**. This is the simplest and fastest choice when a value has a natural ID.
 - **`Hashable`** values have `hash()` and `equals()`. Use **`HashMap`** and **`HashSet`**. Use this when equality depends on several fields and you don't want to build a string key.
 
+Strings and numbers work as keys in all four collections too, compared by value like in a native `Map` or `Set`. That lets you mix ID-like primitives with your own types, or use a `HashSet<string>` where an API expects one of these collections.
+
 ## Installation
 
 ```bash
@@ -40,7 +42,7 @@ const ids = new KeySet([new UserId('u1'), new UserId('u1')]);
 ids.size; // 1
 ```
 
-`key()` must be unique: two values with the same key count as the same key.
+`key()` must be unique: two values with the same key count as the same key. A string or number key is the same key as a `Keyable` whose `key()` returns it, so in a `KeyMap<UserId | string, string>`, `'u1'` and `new UserId('u1')` are the same key.
 
 ## HashMap and HashSet
 
@@ -73,7 +75,7 @@ visited.add(new Point(1, 2)).add(new Point(1, 2));
 visited.size; // 1
 ```
 
-Equal values must have the same hash. Different values may share a hash; `equals` tells them apart.
+Equal values must have the same hash. Different values may share a hash; `equals` tells them apart. A string or number key never equals a `Hashable` key.
 
 ## Behaviour
 
@@ -88,17 +90,19 @@ The four types follow the `Map` and `Set` APIs: `size`, `get`, `has`, `set` or `
 | Export         | Entry point | Description                                     |
 | -------------- | ----------- | ----------------------------------------------- |
 | `Keyable`      | `/key-map`  | Interface with `key(): string \| number`        |
-| `KeyMap<K,V>`  | `/key-map`  | Map with `Keyable` keys                         |
-| `KeySet<T>`    | `/key-set`  | Set of `Keyable` values                         |
+| `KeyLike`      | `/key-map`  | `Keyable \| string \| number`                   |
+| `KeyMap<K,V>`  | `/key-map`  | Map with `KeyLike` keys                         |
+| `KeySet<T>`    | `/key-set`  | Set of `KeyLike` values                         |
 | `Hashable<T>`  | `/hash-map` | Interface with `hash(): number` and `equals(T)` |
-| `HashMap<K,V>` | `/hash-map` | Map with `Hashable` keys                        |
-| `HashSet<T>`   | `/hash-set` | Set of `Hashable` values                        |
+| `HashLike<T>`  | `/hash-map` | `Hashable<T> \| string \| number`               |
+| `HashMap<K,V>` | `/hash-map` | Map with `HashLike` keys                        |
+| `HashSet<T>`   | `/hash-set` | Set of `HashLike` values                        |
 
 Everything is also exported from the root entry point.
 
 ## Contributing and releases
 
-Use `npm run deps:install` to install (it audits the frozen lockfile first and installs without lifecycle scripts), and run `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` before pushing to `main`. Releases are published from GitHub Actions with provenance: bump `version` in `package.json`, push to `main`, then run **CI and npm release** with that version. See [AGENTS.md](AGENTS.md) for the full process and settings.
+Use `npm run deps:install` to install (it audits the frozen lockfile first and installs without lifecycle scripts), and run `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` before pushing to `main`. Releases are published from GitHub Actions with provenance: bump `version` in `package.json`, push to `main`, wait for **CI**, then run **npm release** with that version. See [AGENTS.md](AGENTS.md) for the full process and settings.
 
 ## License
 

@@ -1,12 +1,13 @@
-import { KeyMap, type Keyable } from './key-map.js';
+import { KeyMap, type KeyLike } from './key-map.js';
 
 /**
- * A set that compares values by their `key()` instead of by reference.
+ * A set that compares values by their `key()` instead of by reference. Strings
+ * and numbers are also accepted and compare by value.
  *
  * Iterates in insertion order, like `Set`. Adding a value with an existing key
  * keeps the original one.
  */
-export class KeySet<T extends Keyable> implements Iterable<T> {
+export class KeySet<T extends KeyLike> implements Iterable<T> {
   private readonly items = new KeyMap<T, T>();
 
   constructor(values?: Iterable<T>) {

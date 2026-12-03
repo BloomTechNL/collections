@@ -1,12 +1,13 @@
-import { HashMap, type Hashable } from './hash-map.js';
+import { HashMap, type HashLike } from './hash-map.js';
 
 /**
  * A set that compares values with `hash()` and `equals()` instead of by reference.
+ * Strings and numbers are also accepted and compare by value.
  *
  * Iterates in insertion order, like `Set`. Adding an equal value keeps the
  * original one.
  */
-export class HashSet<T extends Hashable<T>> implements Iterable<T> {
+export class HashSet<T extends HashLike<T>> implements Iterable<T> {
   private readonly items = new HashMap<T, T>();
 
   constructor(values?: Iterable<T>) {

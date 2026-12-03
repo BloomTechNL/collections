@@ -75,4 +75,27 @@ describe('KeyMap', () => {
 
     expect(map.size).toBe(0);
   });
+
+  it('should accept strings and numbers as keys', () => {
+    const map = new KeyMap<string | number, string>([
+      ['a', 'string'],
+      [1, 'number'],
+    ]);
+    map.set('a', 'updated');
+
+    expect(map.size).toBe(2);
+    expect(map.get('a')).toBe('updated');
+    expect(map.get(1)).toBe('number');
+    expect(map.has('1')).toBe(false);
+    expect(map.delete(1)).toBe(true);
+    expect([...map.keys()]).toEqual(['a']);
+  });
+
+  it('should use key() of a function-valued Keyable', () => {
+    const makeKey = (id: string): Keyable =>
+      Object.assign(() => id, { key: () => id });
+    const map = new KeyMap<Keyable, string>([[makeKey('u1'), 'Ada']]);
+
+    expect(map.get(makeKey('u1'))).toBe('Ada');
+  });
 });
