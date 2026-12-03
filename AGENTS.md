@@ -1,6 +1,6 @@
 # Working in this repository
 
-- Work directly on `main` with small, self-contained commits. Push to `main` to run CI. Releases are dispatched separately.
+- Work directly on `main` with small, self-contained commits. Pushing to `main` runs the **CI** workflow (`ci.yml`). Releases use the separate, manually dispatched **npm release** workflow (`release.yml`).
 - Use Prettier for formatting and ESLint for linting. Run `pnpm format` to apply formatting and `pnpm format:check` to verify it. Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` before pushing.
 - Follow the existing ESM TypeScript style. Use explicit type-only imports. Keep the package free of runtime dependencies and Node.js-specific APIs. Each collection has its own entry point (`/hash-map`, `/hash-set`, `/key-map`, `/key-set`); the root entry point re-exports all of them.
 
@@ -18,9 +18,9 @@ Use Conventional Commits in the form `type(scope): short imperative summary`. Sc
 Releases are manual and go through GitHub Actions only. Never run `npm publish` locally.
 
 1. Bump `version` in `package.json` using semver (patch for fixes, minor for features, major for breaking changes) and commit it as `chore: release <version>`.
-2. Push to `main` and wait for **CI and npm release** to pass. A push never publishes.
-3. In GitHub, open Actions, **CI and npm release**, **Run workflow** on `main`, and enter the exact version. Or run `gh workflow run release.yml --ref main -f version=<version>`.
-4. The workflow publishes the tarball built in that run with provenance, then pushes `v<version>`. Verify with `npm view @bloom-group/collections dist-tags` and the tag on GitHub. npm can take a minute to show the new version.
+2. Push to `main` and wait for **CI** to pass. A push never publishes.
+3. In GitHub, open Actions, **npm release**, **Run workflow** on `main`, and enter the exact version. Or run `gh workflow run release.yml --ref main -f version=<version>`.
+4. The workflow runs the checks again on Node 24, publishes the tarball built in that run with provenance, then pushes `v<version>`. Verify with `npm view @bloom-group/collections dist-tags` and the tag on GitHub. npm can take a minute to show the new version.
 
 The run fails before publishing if the input differs from `package.json`, or if the run is not on `main`. npm rejects a version that already exists. If the publish succeeded and the tag job failed, rerun the failed job or push `v<version>` for the published commit by hand.
 
