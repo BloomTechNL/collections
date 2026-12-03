@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { KeyMap, type Keyable } from './key-map.js';
+import { KeyMap, type Keyable, type ReadonlyKeyMap } from './key-map.js';
 
 class UserId implements Keyable {
   readonly value: string;
@@ -69,6 +69,16 @@ describe('KeyMap', () => {
     expect(calls).toEqual([['Ada', key, map]]);
   });
 
+  it('should call forEach with thisArg as this', () => {
+    const map = new KeyMap<UserId, string>([[new UserId('u1'), 'Ada']]);
+    const context = { seen: [] as string[] };
+    map.forEach(function (this: typeof context, value) {
+      this.seen.push(value);
+    }, context);
+
+    expect(context.seen).toEqual(['Ada']);
+  });
+
   it('should be empty after clear', () => {
     const map = new KeyMap<UserId, string>([[new UserId('u1'), 'Ada']]);
     map.clear();
@@ -97,5 +107,16 @@ describe('KeyMap', () => {
     const map = new KeyMap<Keyable, string>([[makeKey('u1'), 'Ada']]);
 
     expect(map.get(makeKey('u1'))).toBe('Ada');
+  });
+});
+
+describe('ReadonlyKeyMap', () => {
+  it('should accept a KeyMap and expose only read methods', () => {
+    const map = new KeyMap<UserId, string>([[new UserId('u1'), 'Ada']]);
+    const view: ReadonlyKeyMap<UserId, string> = map;
+
+    expect(view.get(new UserId('u1'))).toBe('Ada');
+    // @ts-expect-error a readonly map has no set
+    expect(view.set).toBeTypeOf('function');
   });
 });

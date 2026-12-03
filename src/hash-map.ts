@@ -3,6 +3,11 @@
  *
  * Equal values must have the same hash. Different values may share a hash;
  * `equals` tells them apart.
+ *
+ * `equals` is only called with another `Hashable` key from the same collection
+ * that has the same hash. In a collection whose keys are of several types,
+ * that key can be of a different type than `T`, so `equals` must return
+ * `false` for a value it does not recognise instead of throwing.
  */
 export interface Hashable<T = unknown> {
   hash(): number;
@@ -36,13 +41,37 @@ interface Entry<K, V> {
 }
 
 /**
+ * The read-only view of a `HashMap`: everything except `set`, `delete` and
+ * `clear`, like `ReadonlyMap`. Take this type in a parameter or field that must
+ * not change the map. It is a type only: it does not stop the code that holds
+ * the `HashMap` from changing it.
+ */
+export interface ReadonlyHashMap<K extends HashLike<K>, V> extends Iterable<
+  [K, V]
+> {
+  readonly size: number;
+  get(key: K): V | undefined;
+  has(key: K): boolean;
+  forEach(
+    callback: (value: V, key: K, map: ReadonlyHashMap<K, V>) => void,
+    thisArg?: unknown,
+  ): void;
+  entries(): IterableIterator<[K, V]>;
+  keys(): IterableIterator<K>;
+  values(): IterableIterator<V>;
+}
+
+/**
  * A map that compares keys with `hash()` and `equals()` instead of by reference.
  * Strings and numbers are also accepted as keys and compare by value.
  *
  * Iterates in insertion order, like `Map`. Setting an existing key keeps the
  * original key and replaces its value.
  */
-export class HashMap<K extends HashLike<K>, V> implements Iterable<[K, V]> {
+export class HashMap<K extends HashLike<K>, V> implements ReadonlyHashMap<
+  K,
+  V
+> {
   private readonly buckets = new Map<string | number, Entry<K, V>[]>();
   private readonly order = new Set<Entry<K, V>>();
 
@@ -99,23 +128,28 @@ export class HashMap<K extends HashLike<K>, V> implements Iterable<[K, V]> {
     this.order.clear();
   }
 
-  forEach(callback: (value: V, key: K, map: this) => void): void {
-    for (const entry of this.order) callback(entry.value, entry.key, this);
+  forEach(
+    callback: (value: V, key: K, map: this) => void,
+    thisArg?: unknown,
+  ): void {
+    for (const entry of this.order) {
+      callback.call(thisArg, entry.value, entry.key, this);
+    }
   }
 
-  *entries(): Generator<[K, V], undefined, undefined> {
+  *entries(): IterableIterator<[K, V]> {
     for (const entry of this.order) yield [entry.key, entry.value];
   }
 
-  *keys(): Generator<K, undefined, undefined> {
+  *keys(): IterableIterator<K> {
     for (const entry of this.order) yield entry.key;
   }
 
-  *values(): Generator<V, undefined, undefined> {
+  *values(): IterableIterator<V> {
     for (const entry of this.order) yield entry.value;
   }
 
-  [Symbol.iterator](): Generator<[K, V], undefined, undefined> {
+  [Symbol.iterator](): IterableIterator<[K, V]> {
     return this.entries();
   }
 

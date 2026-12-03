@@ -1,13 +1,29 @@
 import { KeyMap, type KeyLike } from './key-map.js';
 
 /**
+ * The read-only view of a `KeySet`: everything except `add`, `delete` and
+ * `clear`, like `ReadonlySet`. Take this type in a parameter or field that must
+ * not change the set. It is a type only: it does not stop the code that holds
+ * the `KeySet` from changing it.
+ */
+export interface ReadonlyKeySet<T extends KeyLike> extends Iterable<T> {
+  readonly size: number;
+  has(value: T): boolean;
+  forEach(
+    callback: (value: T, value2: T, set: ReadonlyKeySet<T>) => void,
+    thisArg?: unknown,
+  ): void;
+  values(): IterableIterator<T>;
+}
+
+/**
  * A set that compares values by their `key()` instead of by reference. Strings
  * and numbers are also accepted and compare by value.
  *
  * Iterates in insertion order, like `Set`. Adding a value with an existing key
  * keeps the original one.
  */
-export class KeySet<T extends KeyLike> implements Iterable<T> {
+export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
   private readonly items = new KeyMap<T, T>();
 
   constructor(values?: Iterable<T>) {
@@ -36,15 +52,20 @@ export class KeySet<T extends KeyLike> implements Iterable<T> {
     this.items.clear();
   }
 
-  forEach(callback: (value: T, set: this) => void): void {
-    for (const value of this.items.keys()) callback(value, this);
+  forEach(
+    callback: (value: T, value2: T, set: this) => void,
+    thisArg?: unknown,
+  ): void {
+    for (const value of this.items.keys()) {
+      callback.call(thisArg, value, value, this);
+    }
   }
 
-  values(): Generator<T, undefined, undefined> {
+  values(): IterableIterator<T> {
     return this.items.keys();
   }
 
-  [Symbol.iterator](): Generator<T, undefined, undefined> {
+  [Symbol.iterator](): IterableIterator<T> {
     return this.values();
   }
 }

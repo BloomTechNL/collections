@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { Hashable } from './hash-map.js';
-import { HashSet } from './hash-set.js';
+import { HashSet, type ReadonlyHashSet } from './hash-set.js';
 import type { Keyable } from './key-map.js';
-import { KeySet } from './key-set.js';
+import { KeySet, type ReadonlyKeySet } from './key-set.js';
 
 class Point implements Hashable<Point> {
   readonly x: number;
@@ -62,12 +62,12 @@ describe('HashSet', () => {
     const b = new Point(1, 0);
     const set = new HashSet([a, b]);
     const seen: unknown[] = [];
-    set.forEach((value, s) => seen.push([value, s]));
+    set.forEach((value, value2, s) => seen.push([value, value2, s]));
 
     expect([...set.values()]).toEqual([a, b]);
     expect(seen).toEqual([
-      [a, set],
-      [b, set],
+      [a, a, set],
+      [b, b, set],
     ]);
 
     set.clear();
@@ -103,12 +103,12 @@ describe('KeySet', () => {
     const a = new UserId('a');
     const set = new KeySet([b, a]);
     const seen: unknown[] = [];
-    set.forEach((value, s) => seen.push([value, s]));
+    set.forEach((value, value2, s) => seen.push([value, value2, s]));
 
     expect([...set.values()]).toEqual([b, a]);
     expect(seen).toEqual([
-      [b, set],
-      [a, set],
+      [b, b, set],
+      [a, a, set],
     ]);
 
     set.clear();
@@ -128,5 +128,29 @@ describe('sets of strings and numbers', () => {
       expect(set.has('1')).toBe(false);
       expect([...set]).toEqual(['a', 1]);
     }
+  });
+});
+
+describe('forEach thisArg', () => {
+  it('should call the set callback with thisArg as this', () => {
+    for (const set of [new HashSet<string>(['a']), new KeySet<string>(['a'])]) {
+      const context = { seen: [] as string[] };
+      set.forEach(function (this: typeof context, value) {
+        this.seen.push(value);
+      }, context);
+
+      expect(context.seen).toEqual(['a']);
+    }
+  });
+});
+
+describe('readonly types', () => {
+  it('should accept the mutable collections where a readonly one is expected', () => {
+    const count = (
+      set: ReadonlyHashSet<string> | ReadonlyKeySet<string>,
+    ): number => set.size;
+
+    expect(count(new HashSet(['a', 'b']))).toBe(2);
+    expect(count(new KeySet(['a']))).toBe(1);
   });
 });

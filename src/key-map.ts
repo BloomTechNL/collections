@@ -24,13 +24,32 @@ interface Entry<K, V> {
 }
 
 /**
+ * The read-only view of a `KeyMap`: everything except `set`, `delete` and
+ * `clear`, like `ReadonlyMap`. Take this type in a parameter or field that must
+ * not change the map. It is a type only: it does not stop the code that holds
+ * the `KeyMap` from changing it.
+ */
+export interface ReadonlyKeyMap<K extends KeyLike, V> extends Iterable<[K, V]> {
+  readonly size: number;
+  get(key: K): V | undefined;
+  has(key: K): boolean;
+  forEach(
+    callback: (value: V, key: K, map: ReadonlyKeyMap<K, V>) => void,
+    thisArg?: unknown,
+  ): void;
+  entries(): IterableIterator<[K, V]>;
+  keys(): IterableIterator<K>;
+  values(): IterableIterator<V>;
+}
+
+/**
  * A map that compares keys by their `key()` instead of by reference. Strings
  * and numbers are also accepted as keys and compare by value.
  *
  * Iterates in insertion order, like `Map`. Setting an existing key keeps the
  * original key and replaces its value.
  */
-export class KeyMap<K extends KeyLike, V> implements Iterable<[K, V]> {
+export class KeyMap<K extends KeyLike, V> implements ReadonlyKeyMap<K, V> {
   private readonly items = new Map<string | number, Entry<K, V>>();
 
   constructor(entries?: Iterable<readonly [K, V]>) {
@@ -66,25 +85,28 @@ export class KeyMap<K extends KeyLike, V> implements Iterable<[K, V]> {
     this.items.clear();
   }
 
-  forEach(callback: (value: V, key: K, map: this) => void): void {
+  forEach(
+    callback: (value: V, key: K, map: this) => void,
+    thisArg?: unknown,
+  ): void {
     for (const entry of this.items.values()) {
-      callback(entry.value, entry.key, this);
+      callback.call(thisArg, entry.value, entry.key, this);
     }
   }
 
-  *entries(): Generator<[K, V], undefined, undefined> {
+  *entries(): IterableIterator<[K, V]> {
     for (const entry of this.items.values()) yield [entry.key, entry.value];
   }
 
-  *keys(): Generator<K, undefined, undefined> {
+  *keys(): IterableIterator<K> {
     for (const entry of this.items.values()) yield entry.key;
   }
 
-  *values(): Generator<V, undefined, undefined> {
+  *values(): IterableIterator<V> {
     for (const entry of this.items.values()) yield entry.value;
   }
 
-  [Symbol.iterator](): Generator<[K, V], undefined, undefined> {
+  [Symbol.iterator](): IterableIterator<[K, V]> {
     return this.entries();
   }
 }

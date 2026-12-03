@@ -1,13 +1,29 @@
 import { HashMap, type HashLike } from './hash-map.js';
 
 /**
+ * The read-only view of a `HashSet`: everything except `add`, `delete` and
+ * `clear`, like `ReadonlySet`. Take this type in a parameter or field that must
+ * not change the set. It is a type only: it does not stop the code that holds
+ * the `HashSet` from changing it.
+ */
+export interface ReadonlyHashSet<T extends HashLike<T>> extends Iterable<T> {
+  readonly size: number;
+  has(value: T): boolean;
+  forEach(
+    callback: (value: T, value2: T, set: ReadonlyHashSet<T>) => void,
+    thisArg?: unknown,
+  ): void;
+  values(): IterableIterator<T>;
+}
+
+/**
  * A set that compares values with `hash()` and `equals()` instead of by reference.
  * Strings and numbers are also accepted and compare by value.
  *
  * Iterates in insertion order, like `Set`. Adding an equal value keeps the
  * original one.
  */
-export class HashSet<T extends HashLike<T>> implements Iterable<T> {
+export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
   private readonly items = new HashMap<T, T>();
 
   constructor(values?: Iterable<T>) {
@@ -36,15 +52,20 @@ export class HashSet<T extends HashLike<T>> implements Iterable<T> {
     this.items.clear();
   }
 
-  forEach(callback: (value: T, set: this) => void): void {
-    for (const value of this.items.keys()) callback(value, this);
+  forEach(
+    callback: (value: T, value2: T, set: this) => void,
+    thisArg?: unknown,
+  ): void {
+    for (const value of this.items.keys()) {
+      callback.call(thisArg, value, value, this);
+    }
   }
 
-  values(): Generator<T, undefined, undefined> {
+  values(): IterableIterator<T> {
     return this.items.keys();
   }
 
-  [Symbol.iterator](): Generator<T, undefined, undefined> {
+  [Symbol.iterator](): IterableIterator<T> {
     return this.values();
   }
 }

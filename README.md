@@ -77,9 +77,27 @@ visited.size; // 1
 
 Equal values must have the same hash. Different values may share a hash; `equals` tells them apart. A string or number key never equals a `Hashable` key.
 
+`equals` is only called with another `Hashable` key that has the same hash. When a collection holds keys of several types, that key can be of another type, so `equals` must return `false` for a value it doesn't recognise instead of throwing.
+
+## Read-only types
+
+`ReadonlyHashMap`, `ReadonlyHashSet`, `ReadonlyKeyMap` and `ReadonlyKeySet` are interfaces with only the reading methods, like `ReadonlyMap` and `ReadonlySet`. Use them for parameters, fields and return values that must not change the collection. Each collection fits its read-only type, so you can pass it directly:
+
+```ts
+import { HashSet, type ReadonlyHashSet } from '@bloom-group/collections';
+
+function countVisited(visited: ReadonlyHashSet<Point>): number {
+  return visited.size; // visited.add(...) is a type error
+}
+
+countVisited(new HashSet([new Point(1, 2)]));
+```
+
+They are types only: code that holds the collection itself can still change it.
+
 ## Behaviour
 
-The four types follow the `Map` and `Set` APIs: `size`, `get`, `has`, `set` or `add` (both return the collection), `delete`, `clear`, `forEach`, `keys`, `values`, `entries` and iteration. Each constructor takes an optional iterable of entries or values.
+The maps follow the `Map` API: `size`, `get`, `has`, `set` (returns the map), `delete`, `clear`, `forEach`, `keys`, `values`, `entries` and iteration. The sets follow the `Set` API: `size`, `has`, `add` (returns the set), `delete`, `clear`, `forEach`, `values` and iteration. `forEach` takes an optional `thisArg` and calls a set's callback with `(value, value, set)`, like `Set`. Each constructor takes an optional iterable of entries or values.
 
 - Iteration follows insertion order.
 - Setting or adding a value equal to an existing one keeps the original key. A map replaces the value.
@@ -87,16 +105,20 @@ The four types follow the `Map` and `Set` APIs: `size`, `get`, `has`, `set` or `
 
 ## API
 
-| Export         | Entry point | Description                                     |
-| -------------- | ----------- | ----------------------------------------------- |
-| `Keyable`      | `/key-map`  | Interface with `key(): string \| number`        |
-| `KeyLike`      | `/key-map`  | `Keyable \| string \| number`                   |
-| `KeyMap<K,V>`  | `/key-map`  | Map with `KeyLike` keys                         |
-| `KeySet<T>`    | `/key-set`  | Set of `KeyLike` values                         |
-| `Hashable<T>`  | `/hash-map` | Interface with `hash(): number` and `equals(T)` |
-| `HashLike<T>`  | `/hash-map` | `Hashable<T> \| string \| number`               |
-| `HashMap<K,V>` | `/hash-map` | Map with `HashLike` keys                        |
-| `HashSet<T>`   | `/hash-set` | Set of `HashLike` values                        |
+| Export                 | Entry point | Description                                     |
+| ---------------------- | ----------- | ----------------------------------------------- |
+| `Keyable`              | `/key-map`  | Interface with `key(): string \| number`        |
+| `KeyLike`              | `/key-map`  | `Keyable \| string \| number`                   |
+| `KeyMap<K,V>`          | `/key-map`  | Map with `KeyLike` keys                         |
+| `KeySet<T>`            | `/key-set`  | Set of `KeyLike` values                         |
+| `Hashable<T>`          | `/hash-map` | Interface with `hash(): number` and `equals(T)` |
+| `HashLike<T>`          | `/hash-map` | `Hashable<T> \| string \| number`               |
+| `HashMap<K,V>`         | `/hash-map` | Map with `HashLike` keys                        |
+| `HashSet<T>`           | `/hash-set` | Set of `HashLike` values                        |
+| `ReadonlyKeyMap<K,V>`  | `/key-map`  | Read-only view of a `KeyMap`                    |
+| `ReadonlyKeySet<T>`    | `/key-set`  | Read-only view of a `KeySet`                    |
+| `ReadonlyHashMap<K,V>` | `/hash-map` | Read-only view of a `HashMap`                   |
+| `ReadonlyHashSet<T>`   | `/hash-set` | Read-only view of a `HashSet`                   |
 
 Everything is also exported from the root entry point.
 

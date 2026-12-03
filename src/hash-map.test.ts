@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HashMap, type Hashable } from './hash-map.js';
+import { HashMap, type Hashable, type ReadonlyHashMap } from './hash-map.js';
 
 class Point implements Hashable<Point> {
   readonly x: number;
@@ -109,6 +109,41 @@ describe('HashMap', () => {
     expect(calls).toEqual([['a', key, map]]);
   });
 
+  it('should call forEach with thisArg as this', () => {
+    const map = new HashMap<Point, string>([[new Point(1, 1), 'a']]);
+    const context = { seen: [] as string[] };
+    map.forEach(function (this: typeof context, value) {
+      this.seen.push(value);
+    }, context);
+
+    expect(context.seen).toEqual(['a']);
+  });
+
+  it('should keep keys of different Hashable types with the same hash apart', () => {
+    class Label implements Hashable<Label> {
+      readonly text: string;
+
+      constructor(text: string) {
+        this.text = text;
+      }
+
+      hash(): number {
+        return 0;
+      }
+
+      equals(other: unknown): boolean {
+        return other instanceof Label && other.text === this.text;
+      }
+    }
+    const map = new HashMap<Collider | Label, number>([
+      [new Collider('a'), 1],
+      [new Label('a'), 2],
+    ]);
+
+    expect(map.size).toBe(2);
+    expect(map.get(new Label('a'))).toBe(2);
+  });
+
   it('should be empty after clear', () => {
     const map = new HashMap<Point, string>([[new Point(1, 1), 'a']]);
     map.clear();
@@ -172,5 +207,16 @@ describe('HashMap', () => {
 
     expect(map.get(makeTag('a'))).toBe(1);
     expect(map.has(makeTag('b'))).toBe(false);
+  });
+});
+
+describe('ReadonlyHashMap', () => {
+  it('should accept a HashMap and expose only read methods', () => {
+    const map = new HashMap<Point, string>([[new Point(1, 1), 'a']]);
+    const view: ReadonlyHashMap<Point, string> = map;
+
+    expect(view.get(new Point(1, 1))).toBe('a');
+    // @ts-expect-error a readonly map has no set
+    expect(view.set).toBeTypeOf('function');
   });
 });
