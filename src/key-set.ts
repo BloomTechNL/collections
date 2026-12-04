@@ -31,6 +31,23 @@ export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
     for (const value of values) this.add(value);
   }
 
+  /**
+   * Creates a set from the given values, like `Array.of`. Duplicates keep the
+   * first one. For an array in a variable, prefer `KeySet.from`: spreading a very
+   * large array can exceed the engine's argument limit.
+   */
+  static of<T extends KeyLike>(this: void, ...values: T[]): KeySet<T> {
+    return new KeySet(values);
+  }
+
+  /**
+   * Creates a set from an iterable, like `Array.from`. Same as the constructor,
+   * but can be passed as a function, as in `lists.map(KeySet.from)`.
+   */
+  static from<T extends KeyLike>(this: void, values: Iterable<T>): KeySet<T> {
+    return new KeySet(values);
+  }
+
   get size(): number {
     return this.items.size;
   }

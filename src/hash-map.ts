@@ -80,6 +80,30 @@ export class HashMap<K extends HashLike<K>, V> implements ReadonlyHashMap<
     for (const [key, value] of entries) this.set(key, value);
   }
 
+  /**
+   * Creates a map from the given entries, like `Array.of`. For a duplicate key
+   * the first key is kept and the last value wins. For an array in a variable,
+   * prefer `HashMap.from`: spreading a very large array can exceed the engine's
+   * argument limit.
+   */
+  static of<K extends HashLike<K>, V>(
+    this: void,
+    ...entries: (readonly [K, V])[]
+  ): HashMap<K, V> {
+    return new HashMap(entries);
+  }
+
+  /**
+   * Creates a map from an iterable of entries, like `Array.from`. Same as the
+   * constructor, but can be passed as a function, as in `lists.map(HashMap.from)`.
+   */
+  static from<K extends HashLike<K>, V>(
+    this: void,
+    entries: Iterable<readonly [K, V]>,
+  ): HashMap<K, V> {
+    return new HashMap(entries);
+  }
+
   get size(): number {
     return this.order.size;
   }

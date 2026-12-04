@@ -220,3 +220,32 @@ describe('ReadonlyHashMap', () => {
     expect(view.set).toBeTypeOf('function');
   });
 });
+
+describe('HashMap static constructors', () => {
+  it('should create a map from entries with of, last value winning', () => {
+    const map = HashMap.of([new Point(0, 0), 'a'], [new Point(0, 0), 'b']);
+
+    expect(map).toBeInstanceOf(HashMap);
+    expect(map.size).toBe(1);
+    expect(map.get(new Point(0, 0))).toBe('b');
+  });
+
+  it('should create a map from a spread array with of', () => {
+    const entries: [Point, number][] = [[new Point(1, 2), 3]];
+
+    expect(HashMap.of(...entries).get(new Point(1, 2))).toBe(3);
+  });
+
+  it('should create a map from any iterable with from', () => {
+    const map = HashMap.from(new Map([['a', 1]]));
+
+    expect(map).toBeInstanceOf(HashMap);
+    expect(map.get('a')).toBe(1);
+  });
+
+  it('should work as an unbound function', () => {
+    const maps = [[['a', 1] as const], [['b', 2] as const]].map(HashMap.from);
+
+    expect(maps.map((map) => map.size)).toEqual([1, 1]);
+  });
+});

@@ -31,6 +31,26 @@ export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
     for (const value of values) this.add(value);
   }
 
+  /**
+   * Creates a set from the given values, like `Array.of`. Duplicates keep the
+   * first one. For an array in a variable, prefer `HashSet.from`: spreading a very
+   * large array can exceed the engine's argument limit.
+   */
+  static of<T extends HashLike<T>>(this: void, ...values: T[]): HashSet<T> {
+    return new HashSet(values);
+  }
+
+  /**
+   * Creates a set from an iterable, like `Array.from`. Same as the constructor,
+   * but can be passed as a function, as in `lists.map(HashSet.from)`.
+   */
+  static from<T extends HashLike<T>>(
+    this: void,
+    values: Iterable<T>,
+  ): HashSet<T> {
+    return new HashSet(values);
+  }
+
   get size(): number {
     return this.items.size;
   }

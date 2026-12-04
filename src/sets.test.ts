@@ -154,3 +154,59 @@ describe('readonly types', () => {
     expect(count(new KeySet(['a']))).toBe(1);
   });
 });
+
+describe('HashSet static constructors', () => {
+  it('should create a set from values with of, keeping the first duplicate', () => {
+    const set = HashSet.of('b', 'a', 'b');
+
+    expect(set).toBeInstanceOf(HashSet);
+    expect([...set]).toEqual(['b', 'a']);
+  });
+
+  it('should create a set from a spread array with of', () => {
+    const values = ['a', 'b', 'a'];
+
+    expect([...HashSet.of(...values)]).toEqual(['a', 'b']);
+  });
+
+  it('should create a set from any iterable with from', () => {
+    const set = HashSet.from(new Set(['a', 'b']).values());
+
+    expect(set).toBeInstanceOf(HashSet);
+    expect([...set]).toEqual(['a', 'b']);
+  });
+
+  it('should work as an unbound function', () => {
+    const sets = [['a', 'a'], ['b']].map(HashSet.from);
+
+    expect(sets.map((set) => set.size)).toEqual([1, 1]);
+  });
+});
+
+describe('KeySet static constructors', () => {
+  it('should create a set from values with of, keeping the first duplicate', () => {
+    const set = KeySet.of('b', 'a', 'b');
+
+    expect(set).toBeInstanceOf(KeySet);
+    expect([...set]).toEqual(['b', 'a']);
+  });
+
+  it('should create a set from a spread array with of', () => {
+    const values = ['a', 'b', 'a'];
+
+    expect([...KeySet.of(...values)]).toEqual(['a', 'b']);
+  });
+
+  it('should create a set from any iterable with from', () => {
+    const set = KeySet.from(new Set(['a', 'b']).values());
+
+    expect(set).toBeInstanceOf(KeySet);
+    expect([...set]).toEqual(['a', 'b']);
+  });
+
+  it('should work as an unbound function', () => {
+    const sets = [['a', 'a'], ['b']].map(KeySet.from);
+
+    expect(sets.map((set) => set.size)).toEqual([1, 1]);
+  });
+});

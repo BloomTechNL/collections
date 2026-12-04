@@ -15,5 +15,10 @@ export default defineConfig({
     // Async methods without await are intentional: they implement async interfaces.
     '@typescript-eslint/require-await': 'off',
     '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    // `this: void` marks static factories as safe to pass unbound, as in `lists.map(KeySet.from)`.
+    '@typescript-eslint/no-invalid-void-type': [
+      'error',
+      { allowAsThisParameter: true },
+    ],
   },
 });

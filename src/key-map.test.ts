@@ -120,3 +120,37 @@ describe('ReadonlyKeyMap', () => {
     expect(view.set).toBeTypeOf('function');
   });
 });
+
+describe('KeyMap static constructors', () => {
+  it('should create a map from entries with of, last value winning', () => {
+    const original = new UserId('u1');
+    const map = KeyMap.of([original, 'Ada'], [new UserId('u1'), 'Grace']);
+
+    expect(map).toBeInstanceOf(KeyMap);
+    expect(map.size).toBe(1);
+    expect(map.get(original)).toBe('Grace');
+    expect([...map.keys()][0]).toBe(original);
+  });
+
+  it('should create a map from a spread array with of', () => {
+    const entries: [UserId, number][] = [
+      [new UserId('u1'), 1],
+      [new UserId('u2'), 2],
+    ];
+
+    expect(KeyMap.of(...entries).get(new UserId('u2'))).toBe(2);
+  });
+
+  it('should create a map from any iterable with from', () => {
+    const map = KeyMap.from(new Map([['a', 1]]));
+
+    expect(map).toBeInstanceOf(KeyMap);
+    expect(map.get('a')).toBe(1);
+  });
+
+  it('should work as an unbound function', () => {
+    const maps = [[['a', 1] as const], [['b', 2] as const]].map(KeyMap.from);
+
+    expect(maps.map((map) => map.size)).toEqual([1, 1]);
+  });
+});

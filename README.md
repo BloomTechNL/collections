@@ -99,6 +99,18 @@ They are types only: code that holds the collection itself can still change it.
 
 The maps follow the `Map` API: `size`, `get`, `has`, `set` (returns the map), `delete`, `clear`, `forEach`, `keys`, `values`, `entries` and iteration. The sets follow the `Set` API: `size`, `has`, `add` (returns the set), `delete`, `clear`, `forEach`, `values` and iteration. `forEach` takes an optional `thisArg` and calls a set's callback with `(value, value, set)`, like `Set`. Each constructor takes an optional iterable of entries or values.
 
+Each collection also has two static constructors, like `Array.of` and `Array.from`. `of` takes values or entries as arguments. `from` takes an iterable and does the same as the constructor, but you can pass it as a function:
+
+```ts
+KeySet.of(new UserId('u1'), new UserId('u2'));
+KeyMap.of([new UserId('u1'), 'Ada'], [new UserId('u2'), 'Grace']);
+
+KeySet.from(ids); // any iterable
+lists.map(KeySet.from); // KeySet<UserId>[]
+```
+
+`of(...array)` works too, but prefer `from` for an array in a variable: spreading a very large array can exceed the engine's limit on function arguments.
+
 - Iteration follows insertion order.
 - Setting or adding a value equal to an existing one keeps the original key. A map replaces the value.
 - Keys must not change in a way that changes their `key()`, `hash()` or `equals()` while they are in a collection.

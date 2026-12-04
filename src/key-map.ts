@@ -1,3 +1,5 @@
+import type { KeySet } from './key-set.js';
+
 /**
  * A value that can be used as a `KeyMap` key.
  *
@@ -55,6 +57,30 @@ export class KeyMap<K extends KeyLike, V> implements ReadonlyKeyMap<K, V> {
   constructor(entries?: Iterable<readonly [K, V]>) {
     if (entries === undefined) return;
     for (const [key, value] of entries) this.set(key, value);
+  }
+
+  /**
+   * Creates a map from the given entries, like `Array.of`. For a duplicate key
+   * the first key is kept and the last value wins. For an array in a variable,
+   * prefer `KeyMap.from`: spreading a very large array can exceed the engine's
+   * argument limit.
+   */
+  static of<K extends KeyLike, V>(
+    this: void,
+    ...entries: (readonly [K, V])[]
+  ): KeyMap<K, V> {
+    return new KeyMap(entries);
+  }
+
+  /**
+   * Creates a map from an iterable of entries, like `Array.from`. Same as the
+   * constructor, but can be passed as a function, as in `lists.map(KeyMap.from)`.
+   */
+  static from<K extends KeyLike, V>(
+    this: void,
+    entries: Iterable<readonly [K, V]>,
+  ): KeyMap<K, V> {
+    return new KeyMap(entries);
   }
 
   get size(): number {
