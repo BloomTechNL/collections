@@ -39,9 +39,10 @@ export interface ReadonlyHashSet<T extends HashLike<T>> extends Iterable<T> {
   /**
    * Returns a new set with this set's values followed by the values of `other`
    * (an array, a set or any other iterable) that this set does not have. For
-   * values that are equal, this set's value is kept. Does not change either.
+   * values that are equal, this set's value is kept. `other` can hold another
+   * type, which widens the result to `HashSet<T | U>`. Does not change either.
    */
-  union(other: Iterable<T>): HashSet<T>;
+  union<U extends HashLike<U>>(other: Iterable<U>): HashSet<T | U>;
   /**
    * Returns a new set with this set's values that `other` (an array, a set or
    * any other iterable) also has, in this set's order. Does not change either.
@@ -153,8 +154,8 @@ export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
     return result;
   }
 
-  union(other: Iterable<T>): HashSet<T> {
-    const result = new HashSet<T>(this);
+  union<U extends HashLike<U>>(other: Iterable<U>): HashSet<T | U> {
+    const result = new HashSet<T | U>(this);
     for (const value of other) result.add(value);
     return result;
   }

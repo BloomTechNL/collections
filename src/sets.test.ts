@@ -459,6 +459,14 @@ describe('HashSet union, intersection and difference', () => {
     expect(union.toArray()[0]).toBe(p1);
   });
 
+  it('should widen the type in a union', () => {
+    const union: HashSet<Point | number> = HashSet.of(new Point(1, 1)).union([
+      1,
+    ]);
+
+    expect(union.toArray()).toEqual([new Point(1, 1), 1]);
+  });
+
   it('should intersect and give the difference in this set order', () => {
     const view: ReadonlyHashSet<Point> = HashSet.of(
       new Point(3, 3),
