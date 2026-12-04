@@ -99,6 +99,8 @@ They are types only: code that holds the collection itself can still change it.
 
 The maps follow the `Map` API: `size`, `get`, `has`, `set` (returns the map), `delete`, `clear`, `forEach`, `keys`, `values`, `entries` and iteration. The sets follow the `Set` API: `size`, `has`, `add` (returns the set), `delete`, `clear`, `forEach`, `values` and iteration. `forEach` takes an optional `thisArg` and calls a set's callback with `(value, value, set)`, like `Set`. Each constructor takes an optional iterable of entries or values.
 
+`KeyMap` and `HashMap` have `keySet()`, which returns a new `KeySet` or `HashSet` with the map's keys. It is a copy, so changes to one don't affect the other.
+
 Each collection also has two static constructors, like `Array.of` and `Array.from`. `of` takes values or entries as arguments. `from` takes an iterable and does the same as the constructor, but you can pass it as a function:
 
 ```ts

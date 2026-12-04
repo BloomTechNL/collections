@@ -1,4 +1,4 @@
-import type { KeySet } from './key-set.js';
+import { KeySet } from './key-set.js';
 
 /**
  * A value that can be used as a `KeyMap` key.
@@ -42,6 +42,12 @@ export interface ReadonlyKeyMap<K extends KeyLike, V> extends Iterable<[K, V]> {
   entries(): IterableIterator<[K, V]>;
   keys(): IterableIterator<K>;
   values(): IterableIterator<V>;
+  /**
+   * Returns a new KeySet with this map's keys, in insertion order. It is a copy:
+   * later changes to the map don't affect it, and changing it doesn't affect
+   * the map.
+   */
+  keySet(): KeySet<K>;
 }
 
 /**
@@ -130,6 +136,10 @@ export class KeyMap<K extends KeyLike, V> implements ReadonlyKeyMap<K, V> {
 
   *values(): IterableIterator<V> {
     for (const entry of this.items.values()) yield entry.value;
+  }
+
+  keySet(): KeySet<K> {
+    return new KeySet(this.keys());
   }
 
   [Symbol.iterator](): IterableIterator<[K, V]> {

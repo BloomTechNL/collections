@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { HashMap, type Hashable, type ReadonlyHashMap } from './hash-map.js';
+import { HashSet } from './hash-set.js';
 
 class Point implements Hashable<Point> {
   readonly x: number;
@@ -247,5 +248,27 @@ describe('HashMap static constructors', () => {
     const maps = [[['a', 1] as const], [['b', 2] as const]].map(HashMap.from);
 
     expect(maps.map((map) => map.size)).toEqual([1, 1]);
+  });
+});
+
+describe('HashMap keySet', () => {
+  it('should return the original keys as a HashSet in insertion order', () => {
+    const b = new Point(1, 2);
+    const a = new Point(0, 0);
+    const map = HashMap.of([b, 'b'], [a, 'a']);
+
+    const keys = map.keySet();
+
+    expect(keys).toBeInstanceOf(HashSet);
+    expect([...keys]).toEqual([b, a]);
+    expect(keys.has(new Point(0, 0))).toBe(true);
+  });
+
+  it('should return a copy that is independent of the map', () => {
+    const view: ReadonlyHashMap<string, number> = HashMap.of(['a', 1]);
+    const keys = view.keySet();
+
+    keys.add('b');
+    expect(view.has('b')).toBe(false);
   });
 });

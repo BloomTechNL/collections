@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { KeyMap, type Keyable, type ReadonlyKeyMap } from './key-map.js';
+import { KeySet } from './key-set.js';
 
 class UserId implements Keyable {
   readonly value: string;
@@ -152,5 +153,27 @@ describe('KeyMap static constructors', () => {
     const maps = [[['a', 1] as const], [['b', 2] as const]].map(KeyMap.from);
 
     expect(maps.map((map) => map.size)).toEqual([1, 1]);
+  });
+});
+
+describe('KeyMap keySet', () => {
+  it('should return the original keys as a KeySet in insertion order', () => {
+    const u2 = new UserId('u2');
+    const u1 = new UserId('u1');
+    const map = KeyMap.of([u2, 'Grace'], [u1, 'Ada']);
+
+    const keys = map.keySet();
+
+    expect(keys).toBeInstanceOf(KeySet);
+    expect([...keys]).toEqual([u2, u1]);
+    expect(keys.has(new UserId('u1'))).toBe(true);
+  });
+
+  it('should return a copy that is independent of the map', () => {
+    const view: ReadonlyKeyMap<string, number> = KeyMap.of(['a', 1]);
+    const keys = view.keySet();
+
+    keys.add('b');
+    expect(view.has('b')).toBe(false);
   });
 });

@@ -1,3 +1,5 @@
+import { HashSet } from './hash-set.js';
+
 /**
  * A value that can be used as a `HashMap` key.
  *
@@ -59,6 +61,12 @@ export interface ReadonlyHashMap<K extends HashLike<K>, V> extends Iterable<
   entries(): IterableIterator<[K, V]>;
   keys(): IterableIterator<K>;
   values(): IterableIterator<V>;
+  /**
+   * Returns a new HashSet with this map's keys, in insertion order. It is a copy:
+   * later changes to the map don't affect it, and changing it doesn't affect
+   * the map.
+   */
+  keySet(): HashSet<K>;
 }
 
 /**
@@ -171,6 +179,10 @@ export class HashMap<K extends HashLike<K>, V> implements ReadonlyHashMap<
 
   *values(): IterableIterator<V> {
     for (const entry of this.order) yield entry.value;
+  }
+
+  keySet(): HashSet<K> {
+    return new HashSet(this.keys());
   }
 
   [Symbol.iterator](): IterableIterator<[K, V]> {
