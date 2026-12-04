@@ -177,3 +177,58 @@ describe('KeyMap keySet', () => {
     expect(view.has('b')).toBe(false);
   });
 });
+
+describe('KeyMap filterValues and mapValues', () => {
+  it('should filter by value and key into a new map', () => {
+    const u1 = new UserId('u1');
+    const map = KeyMap.of(
+      [u1, 1],
+      [new UserId('u2'), 2],
+      [new UserId('u3'), 3],
+    );
+
+    const filtered = map.filterValues(
+      (value, key) => value !== 2 && key.value !== 'u3',
+    );
+
+    expect(filtered).toBeInstanceOf(KeyMap);
+    expect([...filtered]).toEqual([[u1, 1]]);
+    expect(map.size).toBe(3);
+  });
+
+  it('should narrow the value type with a type guard', () => {
+    const map = KeyMap.of<UserId, string | number>(
+      [new UserId('u1'), 'Ada'],
+      [new UserId('u2'), 2],
+    );
+
+    const strings: KeyMap<UserId, string> = map.filterValues(
+      (value): value is string => typeof value === 'string',
+    );
+
+    expect([...strings.values()]).toEqual(['Ada']);
+  });
+
+  it('should map values into a new map with the same keys and order', () => {
+    const u1 = new UserId('u1');
+    const u2 = new UserId('u2');
+    const map = KeyMap.of([u1, 'Ada'], [u2, 'Grace']);
+
+    const mapped = map.mapValues((value, key) => `${key.value}:${value}`);
+
+    expect(mapped).toBeInstanceOf(KeyMap);
+    expect([...mapped]).toEqual([
+      [u1, 'u1:Ada'],
+      [u2, 'u2:Grace'],
+    ]);
+    expect(map.get(u1)).toBe('Ada');
+  });
+
+  it('should work from a read-only view', () => {
+    const view: ReadonlyKeyMap<string, number> = KeyMap.of(['a', 1], ['b', 2]);
+
+    const result = view.filterValues((v) => v > 1).mapValues((v) => v * 10);
+
+    expect([...result]).toEqual([['b', 20]]);
+  });
+});

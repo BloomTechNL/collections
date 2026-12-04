@@ -67,6 +67,19 @@ export interface ReadonlyHashMap<K extends HashLike<K>, V> extends Iterable<
    * the map.
    */
   keySet(): HashSet<K>;
+  /**
+   * Returns a new map with the entries whose value passes `predicate`, keeping
+   * the original keys and their order. Does not change this map.
+   */
+  filterValues<S extends V>(
+    predicate: (value: V, key: K) => value is S,
+  ): HashMap<K, S>;
+  filterValues(predicate: (value: V, key: K) => boolean): HashMap<K, V>;
+  /**
+   * Returns a new map with the same keys, in the same order, and each value
+   * replaced by `transform(value, key)`. Does not change this map.
+   */
+  mapValues<U>(transform: (value: V, key: K) => U): HashMap<K, U>;
 }
 
 /**
@@ -183,6 +196,24 @@ export class HashMap<K extends HashLike<K>, V> implements ReadonlyHashMap<
 
   keySet(): HashSet<K> {
     return new HashSet(this.keys());
+  }
+
+  filterValues<S extends V>(
+    predicate: (value: V, key: K) => value is S,
+  ): HashMap<K, S>;
+  filterValues(predicate: (value: V, key: K) => boolean): HashMap<K, V>;
+  filterValues(predicate: (value: V, key: K) => boolean): HashMap<K, V> {
+    const result = new HashMap<K, V>();
+    for (const [key, value] of this) {
+      if (predicate(value, key)) result.set(key, value);
+    }
+    return result;
+  }
+
+  mapValues<U>(transform: (value: V, key: K) => U): HashMap<K, U> {
+    const result = new HashMap<K, U>();
+    for (const [key, value] of this) result.set(key, transform(value, key));
+    return result;
   }
 
   [Symbol.iterator](): IterableIterator<[K, V]> {

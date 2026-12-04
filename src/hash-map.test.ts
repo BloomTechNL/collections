@@ -272,3 +272,56 @@ describe('HashMap keySet', () => {
     expect(view.has('b')).toBe(false);
   });
 });
+
+describe('HashMap filterValues and mapValues', () => {
+  it('should filter by value and key into a new map', () => {
+    const a = new Point(0, 0);
+    const map = HashMap.of([a, 1], [new Point(1, 1), 2], [new Point(2, 2), 3]);
+
+    const filtered = map.filterValues(
+      (value, key) => value !== 2 && key.x !== 2,
+    );
+
+    expect(filtered).toBeInstanceOf(HashMap);
+    expect([...filtered]).toEqual([[a, 1]]);
+    expect(map.size).toBe(3);
+  });
+
+  it('should narrow the value type with a type guard', () => {
+    const map = HashMap.of<Point, string | number>(
+      [new Point(0, 0), 'a'],
+      [new Point(1, 1), 2],
+    );
+
+    const strings: HashMap<Point, string> = map.filterValues(
+      (value): value is string => typeof value === 'string',
+    );
+
+    expect([...strings.values()]).toEqual(['a']);
+  });
+
+  it('should map values into a new map with the same keys and order', () => {
+    const a = new Point(0, 0);
+    const b = new Point(1, 2);
+    const map = HashMap.of([a, 'origin'], [b, 'point']);
+
+    const mapped = map.mapValues((value, key) => `${value}@${String(key.y)}`);
+
+    expect(mapped).toBeInstanceOf(HashMap);
+    expect([...mapped]).toEqual([
+      [a, 'origin@0'],
+      [b, 'point@2'],
+    ]);
+  });
+
+  it('should work from a read-only view', () => {
+    const view: ReadonlyHashMap<string, number> = HashMap.of(
+      ['a', 1],
+      ['b', 2],
+    );
+
+    const result = view.filterValues((v) => v > 1).mapValues((v) => v * 10);
+
+    expect([...result]).toEqual([['b', 20]]);
+  });
+});

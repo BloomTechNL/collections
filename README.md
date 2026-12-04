@@ -109,6 +109,14 @@ const roles = users.flatMap((user) => user.roles); // KeySet<Role>, from arrays,
 
 `KeyMap` and `HashMap` have `keySet()`, which returns a new `KeySet` or `HashSet` with the map's keys. It is a copy, so changes to one don't affect the other.
 
+They also have `filterValues` and `mapValues`, which return a new map of the same kind with the original keys in the same order. Their callbacks get `(value, key)`, like `forEach`. `filterValues` narrows the value type when you pass a type guard. Neither changes the original map, and since keys stay the same, entries never collapse:
+
+```ts
+const lengths = names
+  .filterValues((name) => name.length > 0)
+  .mapValues((name) => name.length); // KeyMap<UserId, number>
+```
+
 Each collection also has two static constructors, like `Array.of` and `Array.from`. `of` takes values or entries as arguments. `from` takes an iterable and does the same as the constructor, but you can pass it as a function:
 
 ```ts
