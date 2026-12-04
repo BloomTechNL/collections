@@ -210,3 +210,152 @@ describe('KeySet static constructors', () => {
     expect(sets.map((set) => set.size)).toEqual([1, 1]);
   });
 });
+
+describe('KeySet filter and map', () => {
+  it('should filter into a new set in insertion order', () => {
+    const u3 = new UserId('u3');
+    const u1 = new UserId('u1');
+    const set = KeySet.of(u3, new UserId('u2'), u1);
+
+    const filtered = set.filter((id) => id.value !== 'u2');
+
+    expect(filtered).toBeInstanceOf(KeySet);
+    expect([...filtered]).toEqual([u3, u1]);
+    expect(set.size).toBe(3);
+  });
+
+  it('should narrow the type with a type guard', () => {
+    const set = KeySet.of<UserId | string>(new UserId('u1'), 'a');
+
+    const strings: KeySet<string> = set.filter(
+      (value): value is string => typeof value === 'string',
+    );
+
+    expect([...strings]).toEqual(['a']);
+  });
+
+  it('should map into a new set, keeping the first of results with the same key', () => {
+    const set = KeySet.of('ada', 'grace', 'alan');
+
+    const initials = set.map((name) => new UserId(name.charAt(0)));
+
+    expect(initials).toBeInstanceOf(KeySet);
+    expect([...initials].map((id) => id.value)).toEqual(['a', 'g']);
+    expect(set.size).toBe(3);
+  });
+
+  it('should filter and map from a read-only view', () => {
+    const view: ReadonlyKeySet<number> = KeySet.of(1, 2, 3);
+
+    expect([...view.filter((n) => n > 1).map((n) => n * 10)]).toEqual([20, 30]);
+  });
+});
+
+describe('HashSet filter and map', () => {
+  it('should filter into a new set in insertion order', () => {
+    const b = new Point(1, 2);
+    const a = new Point(0, 0);
+    const set = HashSet.of(b, new Point(5, 5), a);
+
+    const filtered = set.filter((p) => p.x < 5);
+
+    expect(filtered).toBeInstanceOf(HashSet);
+    expect([...filtered]).toEqual([b, a]);
+    expect(set.size).toBe(3);
+  });
+
+  it('should narrow the type with a type guard', () => {
+    const set = HashSet.of<Point | string>(new Point(0, 0), 'a');
+
+    const strings: HashSet<string> = set.filter(
+      (value): value is string => typeof value === 'string',
+    );
+
+    expect([...strings]).toEqual(['a']);
+  });
+
+  it('should map into a new set, keeping the first of results that are equal', () => {
+    const set = HashSet.of(new Point(1, 2), new Point(1, 3), new Point(4, 2));
+
+    const columns = set.map((p) => new Point(p.x, 0));
+
+    expect(columns).toBeInstanceOf(HashSet);
+    expect([...columns].map((p) => p.x)).toEqual([1, 4]);
+  });
+
+  it('should filter and map from a read-only view', () => {
+    const view: ReadonlyHashSet<number> = HashSet.of(1, 2, 3);
+
+    expect([...view.filter((n) => n > 1).map((n) => n * 10)]).toEqual([20, 30]);
+  });
+});
+
+describe('KeySet flatMap', () => {
+  it('should flatten arrays, sets and other iterables into one set', () => {
+    const set = KeySet.of('a', 'b', 'c');
+
+    const result = set.flatMap((name) => {
+      if (name === 'a') return [new UserId('a1'), new UserId('a2')];
+      if (name === 'b') return KeySet.of(new UserId('b1'));
+      return (function* () {
+        yield new UserId('c1');
+      })();
+    });
+
+    expect(result).toBeInstanceOf(KeySet);
+    expect([...result].map((id) => id.value)).toEqual(['a1', 'a2', 'b1', 'c1']);
+  });
+
+  it('should keep the first of results with the same key', () => {
+    const first = new UserId('x');
+    const set = KeySet.of(1, 2);
+
+    const result = set.flatMap((n) =>
+      n === 1 ? [first, new UserId('y')] : [new UserId('x')],
+    );
+
+    expect([...result]).toEqual([first, new UserId('y')]);
+    expect([...result][0]).toBe(first);
+  });
+
+  it('should not accept a string as the iterable', () => {
+    const set = KeySet.of('ab');
+
+    // @ts-expect-error a string would be split into characters
+    expect(set.flatMap((value) => value).size).toBe(2);
+  });
+
+  it('should work from a read-only view', () => {
+    const view: ReadonlyKeySet<number> = KeySet.of(1, 2);
+
+    expect([...view.flatMap((n) => [n, n * 10])]).toEqual([1, 10, 2, 20]);
+  });
+});
+
+describe('HashSet flatMap', () => {
+  it('should flatten iterables into one set, keeping the first of equal results', () => {
+    const first = new Point(0, 0);
+    const set = HashSet.of(1, 2);
+
+    const result = set.flatMap((n) =>
+      n === 1 ? [first, new Point(1, 1)] : HashSet.of(new Point(0, 0)),
+    );
+
+    expect(result).toBeInstanceOf(HashSet);
+    expect(result.size).toBe(2);
+    expect([...result][0]).toBe(first);
+  });
+
+  it('should not accept a string as the iterable', () => {
+    const set = HashSet.of('ab');
+
+    // @ts-expect-error a string would be split into characters
+    expect(set.flatMap((value) => value).size).toBe(2);
+  });
+
+  it('should work from a read-only view', () => {
+    const view: ReadonlyHashSet<number> = HashSet.of(1, 2);
+
+    expect([...view.flatMap((n) => [n, n * 10])]).toEqual([1, 10, 2, 20]);
+  });
+});

@@ -14,6 +14,28 @@ export interface ReadonlyKeySet<T extends KeyLike> extends Iterable<T> {
     thisArg?: unknown,
   ): void;
   values(): IterableIterator<T>;
+  /**
+   * Returns a new set with the values that pass `predicate`, in insertion
+   * order. Does not change this set.
+   */
+  filter<S extends T>(predicate: (value: T) => value is S): KeySet<S>;
+  filter(predicate: (value: T) => boolean): KeySet<T>;
+  /**
+   * Returns a new set with `transform(value)` for each value, in insertion
+   * order. Results with the same key collapse into one, keeping the first, so
+   * the new set can be smaller. Does not change this set.
+   */
+  map<U extends KeyLike>(transform: (value: T) => U): KeySet<U>;
+  /**
+   * Returns a new set with every value of every iterable that `transform`
+   * returns (an array, a set or any other iterable), in order. Results with the
+   * same key collapse into one, keeping the first. A string is not accepted as
+   * the iterable, so it is never split into characters. Does not change this
+   * set.
+   */
+  flatMap<U extends KeyLike>(
+    transform: (value: T) => Iterable<U> & object,
+  ): KeySet<U>;
 }
 
 /**
@@ -80,6 +102,30 @@ export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
 
   values(): IterableIterator<T> {
     return this.items.keys();
+  }
+
+  filter<S extends T>(predicate: (value: T) => value is S): KeySet<S>;
+  filter(predicate: (value: T) => boolean): KeySet<T>;
+  filter(predicate: (value: T) => boolean): KeySet<T> {
+    const result = new KeySet<T>();
+    for (const value of this) if (predicate(value)) result.add(value);
+    return result;
+  }
+
+  map<U extends KeyLike>(transform: (value: T) => U): KeySet<U> {
+    const result = new KeySet<U>();
+    for (const value of this) result.add(transform(value));
+    return result;
+  }
+
+  flatMap<U extends KeyLike>(
+    transform: (value: T) => Iterable<U> & object,
+  ): KeySet<U> {
+    const result = new KeySet<U>();
+    for (const value of this) {
+      for (const item of transform(value)) result.add(item);
+    }
+    return result;
   }
 
   [Symbol.iterator](): IterableIterator<T> {
