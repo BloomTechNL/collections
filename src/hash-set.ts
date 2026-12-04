@@ -6,7 +6,7 @@ import { HashMap, type HashLike } from './hash-map.js';
  * not change the set. It is a type only: it does not stop the code that holds
  * the `HashSet` from changing it.
  */
-export interface ReadonlyHashSet<T extends HashLike<T>> extends Iterable<T> {
+export interface ReadonlyHashSet<T> extends Iterable<T> {
   readonly size: number;
   has(value: T): boolean;
   forEach(
@@ -40,8 +40,11 @@ export interface ReadonlyHashSet<T extends HashLike<T>> extends Iterable<T> {
    * Returns a new set with this set's values followed by the values of `other`
    * (an array, a set or any other iterable) that this set does not have. For
    * values that are equal, this set's value is kept. `other` can hold another
-   * type, which widens the result to `HashSet<T | U>`. Does not change either.
+   * type, which widens the result to `HashSet<T | U>`. In a set made by
+   * `associateBy`, the values of `other` go through its `keyOf` too. Does not
+   * change either.
    */
+  union(other: Iterable<T>): HashSet<T>;
   union<U extends HashLike<U>>(other: Iterable<U>): HashSet<T | U>;
   /**
    * Returns a new set with this set's values that `other` (an array, a set or
@@ -67,11 +70,15 @@ export interface ReadonlyHashSet<T extends HashLike<T>> extends Iterable<T> {
  *
  * Iterates in insertion order, like `Set`. Adding an equal value keeps the
  * original one.
+ *
+ * `HashSet.associateBy` makes a set of values of any type, compared by a key
+ * that a function you pass gives for each value.
  */
-export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
-  private readonly items = new HashMap<T, T>();
+export class HashSet<T> implements ReadonlyHashSet<T> {
+  private readonly items = new HashMap<HashLike, T>();
+  private keyOf: (value: unknown) => HashLike = (value) => value as HashLike;
 
-  constructor(values?: Iterable<T>) {
+  constructor(values?: Iterable<T & HashLike>) {
     if (values === undefined) return;
     for (const value of values) this.add(value);
   }
@@ -96,21 +103,52 @@ export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
     return new HashSet(values);
   }
 
+  /**
+   * Creates a set of `items` that compares them by `keyOf(item)` instead of by
+   * the items themselves, in order. The items can be of any type. Throws an
+   * error when two items get equal keys, so no item is lost silently. Can be
+   * passed as a function.
+   *
+   * The set keeps using `keyOf` in `has`, `add`, `delete`, `filter`, `union`,
+   * `intersection` and `difference`. `map` and `flatMap` return a plain set.
+   */
+  static associateBy<T, K extends HashLike<K>>(
+    this: void,
+    items: Iterable<T>,
+    keyOf: (item: T) => K,
+  ): HashSet<T> {
+    const result = HashSet.keyedBy<T>(keyOf);
+    for (const item of items) {
+      if (result.has(item)) {
+        throw new Error('associateBy got two items with the same key.');
+      }
+      result.add(item);
+    }
+    return result;
+  }
+
+  private static keyedBy<T>(keyOf: (value: T) => HashLike): HashSet<T> {
+    const result = new HashSet<T>();
+    result.keyOf = keyOf as (value: unknown) => HashLike;
+    return result;
+  }
+
   get size(): number {
     return this.items.size;
   }
 
   has(value: T): boolean {
-    return this.items.has(value);
+    return this.items.has(this.keyOf(value));
   }
 
   add(value: T): this {
-    if (!this.items.has(value)) this.items.set(value, value);
+    const key = this.keyOf(value);
+    if (!this.items.has(key)) this.items.set(key, value);
     return this;
   }
 
   delete(value: T): boolean {
-    return this.items.delete(value);
+    return this.items.delete(this.keyOf(value));
   }
 
   clear(): void {
@@ -121,19 +159,19 @@ export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
     callback: (value: T, value2: T, set: this) => void,
     thisArg?: unknown,
   ): void {
-    for (const value of this.items.keys()) {
+    for (const value of this.items.values()) {
       callback.call(thisArg, value, value, this);
     }
   }
 
   values(): IterableIterator<T> {
-    return this.items.keys();
+    return this.items.values();
   }
 
   filter<S extends T>(predicate: (value: T) => value is S): HashSet<S>;
   filter(predicate: (value: T) => boolean): HashSet<T>;
   filter(predicate: (value: T) => boolean): HashSet<T> {
-    const result = new HashSet<T>();
+    const result = HashSet.keyedBy<T>(this.keyOf);
     for (const value of this) if (predicate(value)) result.add(value);
     return result;
   }
@@ -154,19 +192,21 @@ export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
     return result;
   }
 
-  union<U extends HashLike<U>>(other: Iterable<U>): HashSet<T | U> {
-    const result = new HashSet<T | U>(this);
+  union(other: Iterable<T>): HashSet<T>;
+  union<U extends HashLike<U>>(other: Iterable<U>): HashSet<T | U>;
+  union(other: Iterable<T>): HashSet<T> {
+    const result = this.filter(() => true);
     for (const value of other) result.add(value);
     return result;
   }
 
   intersection(other: Iterable<T>): HashSet<T> {
-    const others = new HashSet(other);
+    const others = HashSet.keyedBy<T>(this.keyOf).union(other);
     return this.filter((value) => others.has(value));
   }
 
   difference(other: Iterable<T>): HashSet<T> {
-    const others = new HashSet(other);
+    const others = HashSet.keyedBy<T>(this.keyOf).union(other);
     return this.filter((value) => !others.has(value));
   }
 

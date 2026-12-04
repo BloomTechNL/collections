@@ -6,7 +6,7 @@ import { KeyMap, type KeyLike } from './key-map.js';
  * not change the set. It is a type only: it does not stop the code that holds
  * the `KeySet` from changing it.
  */
-export interface ReadonlyKeySet<T extends KeyLike> extends Iterable<T> {
+export interface ReadonlyKeySet<T> extends Iterable<T> {
   readonly size: number;
   has(value: T): boolean;
   forEach(
@@ -39,8 +39,11 @@ export interface ReadonlyKeySet<T extends KeyLike> extends Iterable<T> {
   /**
    * Returns a new set with this set's values followed by the values of `other`
    * (an array, a set or any other iterable) that this set does not have. For
-   * values with the same key, this set's value is kept. Does not change either.
+   * values with the same key, this set's value is kept. In a set made by
+   * `associateBy`, the values of `other` go through its `keyOf` too. Does not
+   * change either.
    */
+  union(other: Iterable<T>): KeySet<T>;
   union<U extends KeyLike>(other: Iterable<U>): KeySet<T | U>;
   /**
    * Returns a new set with this set's values that `other` (an array, a set or
@@ -66,11 +69,15 @@ export interface ReadonlyKeySet<T extends KeyLike> extends Iterable<T> {
  *
  * Iterates in insertion order, like `Set`. Adding a value with an existing key
  * keeps the original one.
+ *
+ * `KeySet.associateBy` makes a set of values of any type, compared by a key
+ * that a function you pass gives for each value.
  */
-export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
-  private readonly items = new KeyMap<T, T>();
+export class KeySet<T> implements ReadonlyKeySet<T> {
+  private readonly items = new KeyMap<KeyLike, T>();
+  private keyOf: (value: unknown) => KeyLike = (value) => value as KeyLike;
 
-  constructor(values?: Iterable<T>) {
+  constructor(values?: Iterable<T & KeyLike>) {
     if (values === undefined) return;
     for (const value of values) this.add(value);
   }
@@ -92,21 +99,52 @@ export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
     return new KeySet(values);
   }
 
+  /**
+   * Creates a set of `items` that compares them by `keyOf(item)` instead of by
+   * the items themselves, in order. The items can be of any type. Throws an
+   * error when two items get the same key, so no item is lost silently. Can be
+   * passed as a function.
+   *
+   * The set keeps using `keyOf` in `has`, `add`, `delete`, `filter`, `union`,
+   * `intersection` and `difference`. `map` and `flatMap` return a plain set.
+   */
+  static associateBy<T>(
+    this: void,
+    items: Iterable<T>,
+    keyOf: (item: T) => KeyLike,
+  ): KeySet<T> {
+    const result = KeySet.keyedBy<T>(keyOf);
+    for (const item of items) {
+      if (result.has(item)) {
+        throw new Error('associateBy got two items with the same key.');
+      }
+      result.add(item);
+    }
+    return result;
+  }
+
+  private static keyedBy<T>(keyOf: (value: T) => KeyLike): KeySet<T> {
+    const result = new KeySet<T>();
+    result.keyOf = keyOf as (value: unknown) => KeyLike;
+    return result;
+  }
+
   get size(): number {
     return this.items.size;
   }
 
   has(value: T): boolean {
-    return this.items.has(value);
+    return this.items.has(this.keyOf(value));
   }
 
   add(value: T): this {
-    if (!this.items.has(value)) this.items.set(value, value);
+    const key = this.keyOf(value);
+    if (!this.items.has(key)) this.items.set(key, value);
     return this;
   }
 
   delete(value: T): boolean {
-    return this.items.delete(value);
+    return this.items.delete(this.keyOf(value));
   }
 
   clear(): void {
@@ -117,19 +155,19 @@ export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
     callback: (value: T, value2: T, set: this) => void,
     thisArg?: unknown,
   ): void {
-    for (const value of this.items.keys()) {
+    for (const value of this.items.values()) {
       callback.call(thisArg, value, value, this);
     }
   }
 
   values(): IterableIterator<T> {
-    return this.items.keys();
+    return this.items.values();
   }
 
   filter<S extends T>(predicate: (value: T) => value is S): KeySet<S>;
   filter(predicate: (value: T) => boolean): KeySet<T>;
   filter(predicate: (value: T) => boolean): KeySet<T> {
-    const result = new KeySet<T>();
+    const result = KeySet.keyedBy<T>(this.keyOf);
     for (const value of this) if (predicate(value)) result.add(value);
     return result;
   }
@@ -150,19 +188,21 @@ export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
     return result;
   }
 
-  union<U extends KeyLike>(other: Iterable<U>): KeySet<T | U> {
-    const result = new KeySet<T | U>(this);
+  union(other: Iterable<T>): KeySet<T>;
+  union<U extends KeyLike>(other: Iterable<U>): KeySet<T | U>;
+  union(other: Iterable<T>): KeySet<T> {
+    const result = this.filter(() => true);
     for (const value of other) result.add(value);
     return result;
   }
 
   intersection(other: Iterable<T>): KeySet<T> {
-    const others = new KeySet(other);
+    const others = KeySet.keyedBy<T>(this.keyOf).union(other);
     return this.filter((value) => others.has(value));
   }
 
   difference(other: Iterable<T>): KeySet<T> {
-    const others = new KeySet(other);
+    const others = KeySet.keyedBy<T>(this.keyOf).union(other);
     return this.filter((value) => !others.has(value));
   }
 

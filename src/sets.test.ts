@@ -483,3 +483,84 @@ describe('HashSet union, intersection and difference', () => {
     ]);
   });
 });
+
+describe('KeySet associateBy', () => {
+  const ada = { id: new UserId('u1'), name: 'Ada' };
+  const grace = { id: new UserId('u2'), name: 'Grace' };
+
+  it('should hold the items, compared by keyOf, in order', () => {
+    const users: KeySet<{ id: UserId; name: string }> = KeySet.associateBy(
+      [ada, grace],
+      (user) => user.id,
+    );
+
+    expect(users).toBeInstanceOf(KeySet);
+    expect(users.toArray()).toEqual([ada, grace]);
+    expect(users.has({ id: new UserId('u2'), name: 'Other' })).toBe(true);
+  });
+
+  it('should keep comparing by keyOf after add, delete and filter', () => {
+    const users = KeySet.associateBy([ada], (user) => user.id);
+
+    users.add({ id: new UserId('u1'), name: 'Copy' }).add(grace);
+    expect(users.toArray()).toEqual([ada, grace]);
+
+    expect(users.delete({ id: new UserId('u1'), name: 'Copy' })).toBe(true);
+    const filtered = users.filter(() => true);
+    filtered.add({ id: new UserId('u2'), name: 'Copy' });
+    expect(filtered.toArray()).toEqual([grace]);
+  });
+
+  it('should compare by keyOf in union, intersection and difference', () => {
+    const users = KeySet.associateBy([ada, grace], (user) => user.id);
+    const adaCopy = { id: new UserId('u1'), name: 'Copy' };
+
+    expect(users.union([adaCopy]).toArray()).toEqual([ada, grace]);
+    expect(users.intersection([adaCopy]).toArray()).toEqual([ada]);
+    expect(users.difference([adaCopy]).toArray()).toEqual([grace]);
+  });
+
+  it('should throw when two items get the same key', () => {
+    expect(() =>
+      KeySet.associateBy(['ada', 'alan'], (name) => name.charAt(0)),
+    ).toThrow('associateBy got two items with the same key.');
+  });
+
+  it('should work as an unbound function', () => {
+    const { associateBy } = KeySet;
+
+    expect(associateBy([1.2, 2.5], Math.floor).has(2.9)).toBe(true);
+  });
+});
+
+describe('HashSet associateBy', () => {
+  const home = { at: new Point(1, 2), label: 'home' };
+  const work = { at: new Point(3, 4), label: 'work' };
+
+  it('should hold the items, compared by keyOf, in order', () => {
+    const places: HashSet<{ at: Point; label: string }> = HashSet.associateBy(
+      [home, work],
+      (place) => place.at,
+    );
+
+    expect(places).toBeInstanceOf(HashSet);
+    expect(places.toArray()).toEqual([home, work]);
+    expect(places.has({ at: new Point(3, 4), label: 'other' })).toBe(true);
+  });
+
+  it('should compare by keyOf in filter and set operations', () => {
+    const places = HashSet.associateBy([home, work], (place) => place.at);
+    const homeCopy = { at: new Point(1, 2), label: 'copy' };
+
+    expect(places.filter(() => true).has(homeCopy)).toBe(true);
+    expect(places.union([homeCopy]).toArray()).toEqual([home, work]);
+    expect(places.intersection([homeCopy]).toArray()).toEqual([home]);
+    expect(places.difference([homeCopy]).toArray()).toEqual([work]);
+  });
+
+  it('should throw when two items get equal keys', () => {
+    expect(() => HashSet.associateBy([1, 2], () => new Point(0, 0))).toThrow(
+      'associateBy got two items with the same key.',
+    );
+  });
+});

@@ -130,6 +130,13 @@ const usersById = KeyMap.associateBy(users, (user) => user.id); // KeyMap<UserId
 const lines = KeyMap.associateBy(rows, (row) => `${row.orderId}:${row.lineNo}`); // a string key can combine fields
 ```
 
+`KeySet` and `HashSet` have a static `associateBy` too. It makes a set of the items themselves, which can be of any type, compared by the key the function gives. The set keeps comparing that way in `has`, `add`, `delete`, `filter`, `union`, `intersection` and `difference`, while `map` and `flatMap` return a plain set. It throws when two items get the same key:
+
+```ts
+const people = KeySet.associateBy(users, (user) => user.id); // KeySet<User>
+people.has(otherUserWithSameId); // true
+```
+
 The sets have `toArray()`, which returns a new array with the values in insertion order.
 
 They also have `union`, `intersection` and `difference`, which take any iterable (an array, another set) and return a new set. Results follow this set's order, and `union` appends the new values of the other. Where both have the same value, this set's value is kept:
@@ -158,20 +165,20 @@ lists.map(KeySet.from); // KeySet<UserId>[]
 
 ## API
 
-| Export                 | Entry point | Description                                     |
-| ---------------------- | ----------- | ----------------------------------------------- |
-| `Keyable`              | `/key-map`  | Interface with `key(): string \| number`        |
-| `KeyLike`              | `/key-map`  | `Keyable \| string \| number`                   |
-| `KeyMap<K,V>`          | `/key-map`  | Map with `KeyLike` keys                         |
-| `KeySet<T>`            | `/key-set`  | Set of `KeyLike` values                         |
-| `Hashable<T>`          | `/hash-map` | Interface with `hash(): number` and `equals(T)` |
-| `HashLike<T>`          | `/hash-map` | `Hashable<T> \| string \| number`               |
-| `HashMap<K,V>`         | `/hash-map` | Map with `HashLike` keys                        |
-| `HashSet<T>`           | `/hash-set` | Set of `HashLike` values                        |
-| `ReadonlyKeyMap<K,V>`  | `/key-map`  | Read-only view of a `KeyMap`                    |
-| `ReadonlyKeySet<T>`    | `/key-set`  | Read-only view of a `KeySet`                    |
-| `ReadonlyHashMap<K,V>` | `/hash-map` | Read-only view of a `HashMap`                   |
-| `ReadonlyHashSet<T>`   | `/hash-set` | Read-only view of a `HashSet`                   |
+| Export                 | Entry point | Description                                      |
+| ---------------------- | ----------- | ------------------------------------------------ |
+| `Keyable`              | `/key-map`  | Interface with `key(): string \| number`         |
+| `KeyLike`              | `/key-map`  | `Keyable \| string \| number`                    |
+| `KeyMap<K,V>`          | `/key-map`  | Map with `KeyLike` keys                          |
+| `KeySet<T>`            | `/key-set`  | Set of `KeyLike` values, or keyed by a function  |
+| `Hashable<T>`          | `/hash-map` | Interface with `hash(): number` and `equals(T)`  |
+| `HashLike<T>`          | `/hash-map` | `Hashable<T> \| string \| number`                |
+| `HashMap<K,V>`         | `/hash-map` | Map with `HashLike` keys                         |
+| `HashSet<T>`           | `/hash-set` | Set of `HashLike` values, or keyed by a function |
+| `ReadonlyKeyMap<K,V>`  | `/key-map`  | Read-only view of a `KeyMap`                     |
+| `ReadonlyKeySet<T>`    | `/key-set`  | Read-only view of a `KeySet`                     |
+| `ReadonlyHashMap<K,V>` | `/hash-map` | Read-only view of a `HashMap`                    |
+| `ReadonlyHashSet<T>`   | `/hash-set` | Read-only view of a `HashSet`                    |
 
 Everything is also exported from the root entry point.
 
