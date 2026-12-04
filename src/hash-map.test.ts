@@ -402,3 +402,29 @@ describe('HashMap associateBy', () => {
     );
   });
 });
+
+describe('HashMap valueSet', () => {
+  const home = { at: new Point(1, 2), label: 'home' };
+  const work = { at: new Point(3, 4), label: 'work' };
+
+  it('should return the values as a HashSet compared by keyOf', () => {
+    const view: ReadonlyHashMap<Point, typeof home> = HashMap.associateBy(
+      [home, work],
+      (place) => place.at,
+    );
+
+    const places = view.valueSet((place) => place.at);
+
+    expect(places).toBeInstanceOf(HashSet);
+    expect(places.toArray()).toEqual([home, work]);
+    expect(places.has({ at: new Point(3, 4), label: 'copy' })).toBe(true);
+  });
+
+  it('should throw when a value is not stored under an equal key', () => {
+    const map = HashMap.of([new Point(9, 9), home]);
+
+    expect(() => map.valueSet((place) => place.at)).toThrow(
+      'valueSet got a value whose key is not its entry key.',
+    );
+  });
+});

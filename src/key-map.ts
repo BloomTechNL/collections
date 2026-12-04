@@ -49,6 +49,14 @@ export interface ReadonlyKeyMap<K extends KeyLike, V> extends Iterable<[K, V]> {
    */
   keySet(): KeySet<K>;
   /**
+   * Returns a new KeySet with this map's values, in insertion order, compared by
+   * `keyOf(value)` like a set from `KeySet.associateBy`. For a map whose values
+   * are keyed by their own id, as in `users.valueSet((user) => user.id)`.
+   * Throws an error when a value's `keyOf` is not the key it is stored under.
+   * It is a copy, like `keySet`.
+   */
+  valueSet(keyOf: (value: V) => K): KeySet<V>;
+  /**
    * Returns a new map with the entries whose value passes `predicate`, keeping
    * the original keys and their order. Does not change this map.
    */
@@ -188,6 +196,15 @@ export class KeyMap<K extends KeyLike, V> implements ReadonlyKeyMap<K, V> {
 
   keySet(): KeySet<K> {
     return new KeySet(this.keys());
+  }
+
+  valueSet(keyOf: (value: V) => K): KeySet<V> {
+    for (const entry of this.items.values()) {
+      if (this.items.get(idOf(keyOf(entry.value))) !== entry) {
+        throw new Error('valueSet got a value whose key is not its entry key.');
+      }
+    }
+    return KeySet.associateBy(this.values(), keyOf);
   }
 
   filterValues<S extends V>(

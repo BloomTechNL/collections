@@ -329,3 +329,39 @@ describe('KeyMap associateBy', () => {
     expect(associateBy([1, 2], (n) => n * 10).get(20)).toBe(2);
   });
 });
+
+describe('KeyMap valueSet', () => {
+  const ada = { id: new UserId('u1'), name: 'Ada' };
+  const grace = { id: new UserId('u2'), name: 'Grace' };
+
+  it('should return the values as a KeySet compared by keyOf', () => {
+    const view: ReadonlyKeyMap<UserId, typeof ada> = KeyMap.associateBy(
+      [ada, grace],
+      (user) => user.id,
+    );
+
+    const users = view.valueSet((user) => user.id);
+
+    expect(users).toBeInstanceOf(KeySet);
+    expect(users.toArray()).toEqual([ada, grace]);
+    expect(users.has({ id: new UserId('u2'), name: 'Copy' })).toBe(true);
+  });
+
+  it('should throw when a value is not stored under its own key', () => {
+    const map = KeyMap.of([new UserId('u2'), ada]);
+
+    expect(() => map.valueSet((user) => user.id)).toThrow(
+      'valueSet got a value whose key is not its entry key.',
+    );
+  });
+
+  it('should return a copy that is independent of the map', () => {
+    const map = KeyMap.of<string, string>(['a', 'a'], ['b', 'b']);
+    const values = map.valueSet((value) => value);
+
+    values.delete('a');
+    map.delete('b');
+    expect(map.has('a')).toBe(true);
+    expect(values.toArray()).toEqual(['b']);
+  });
+});

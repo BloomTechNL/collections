@@ -109,6 +109,12 @@ const roles = users.flatMap((user) => user.roles); // KeySet<Role>, from arrays,
 
 `KeyMap` and `HashMap` have `keySet()`, which returns a new `KeySet` or `HashSet` with the map's keys. It is a copy, so changes to one don't affect the other.
 
+When each value is stored under its own id, `valueSet(keyOf)` returns the values as a set compared by that id, like a set from `associateBy`. It throws when a value's `keyOf` is not the key it is stored under:
+
+```ts
+const people = usersById.valueSet((user) => user.id); // KeySet<User>
+```
+
 They also have `filterValues` and `mapValues`, which return a new map of the same kind with the original keys in the same order. Their callbacks get `(value, key)`, like `forEach`. `filterValues` narrows the value type when you pass a type guard. Neither changes the original map, and since keys stay the same, entries never collapse:
 
 ```ts
