@@ -132,6 +132,14 @@ const lines = KeyMap.associateBy(rows, (row) => `${row.orderId}:${row.lineNo}`);
 
 The sets have `toArray()`, which returns a new array with the values in insertion order.
 
+They also have `union`, `intersection` and `difference`, which take any iterable (an array, another set) and return a new set. Results follow this set's order, and `union` appends the new values of the other. Where both have the same value, this set's value is kept:
+
+```ts
+const everyone = KeySet.from(owners).union(members); // KeySet<UserId>
+const both = admins.intersection(activeUsers);
+const rest = invited.difference(joined);
+```
+
 Each collection also has two static constructors, like `Array.of` and `Array.from`. `of` takes values or entries as arguments. `from` takes an iterable and does the same as the constructor, but you can pass it as a function:
 
 ```ts

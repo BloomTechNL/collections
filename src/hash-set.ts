@@ -37,6 +37,23 @@ export interface ReadonlyHashSet<T extends HashLike<T>> extends Iterable<T> {
     transform: (value: T) => Iterable<U> & object,
   ): HashSet<U>;
   /**
+   * Returns a new set with this set's values followed by the values of `other`
+   * (an array, a set or any other iterable) that this set does not have. For
+   * values that are equal, this set's value is kept. Does not change either.
+   */
+  union(other: Iterable<T>): HashSet<T>;
+  /**
+   * Returns a new set with this set's values that `other` (an array, a set or
+   * any other iterable) also has, in this set's order. Does not change either.
+   */
+  intersection(other: Iterable<T>): HashSet<T>;
+  /**
+   * Returns a new set with this set's values that `other` (an array, a set or
+   * any other iterable) does not have, in this set's order. Does not change
+   * either.
+   */
+  difference(other: Iterable<T>): HashSet<T>;
+  /**
    * Returns a new array with this set's values, in insertion order. Changing
    * the array does not change this set.
    */
@@ -134,6 +151,22 @@ export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
       for (const item of transform(value)) result.add(item);
     }
     return result;
+  }
+
+  union(other: Iterable<T>): HashSet<T> {
+    const result = new HashSet<T>(this);
+    for (const value of other) result.add(value);
+    return result;
+  }
+
+  intersection(other: Iterable<T>): HashSet<T> {
+    const others = new HashSet(other);
+    return this.filter((value) => others.has(value));
+  }
+
+  difference(other: Iterable<T>): HashSet<T> {
+    const others = new HashSet(other);
+    return this.filter((value) => !others.has(value));
   }
 
   toArray(): T[] {

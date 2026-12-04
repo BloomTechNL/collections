@@ -386,3 +386,92 @@ describe('toArray', () => {
     expect(set.size).toBe(2);
   });
 });
+
+describe('KeySet union, intersection and difference', () => {
+  it('should union in order, keeping this set value for a shared key', () => {
+    const u1 = new UserId('u1');
+    const u2 = new UserId('u2');
+    const set = KeySet.of(u1, u2);
+
+    const union = set.union([new UserId('u2'), new UserId('u3')]);
+
+    expect(union).toBeInstanceOf(KeySet);
+    expect(union.toArray().map((id) => id.value)).toEqual(['u1', 'u2', 'u3']);
+    expect(union.toArray()[1]).toBe(u2);
+    expect(set.size).toBe(2);
+  });
+
+  it('should widen the type in a union', () => {
+    const union: KeySet<UserId | number> = KeySet.of(new UserId('u1')).union([
+      1,
+    ]);
+
+    expect(union.size).toBe(2);
+  });
+
+  it('should intersect in this set order, keeping this set values', () => {
+    const u3 = new UserId('u3');
+    const u1 = new UserId('u1');
+    const set = KeySet.of(u3, new UserId('u2'), u1);
+
+    const intersection = set.intersection([new UserId('u1'), new UserId('u3')]);
+
+    expect(intersection).toBeInstanceOf(KeySet);
+    expect(intersection.toArray()).toEqual([u3, u1]);
+    expect(intersection.toArray()[0]).toBe(u3);
+  });
+
+  it('should give the difference in this set order', () => {
+    const set = KeySet.of('a', 'b', 'c');
+
+    expect(set.difference(KeySet.of('b')).toArray()).toEqual(['a', 'c']);
+  });
+
+  it('should accept an iterator that can be read only once', () => {
+    const set = KeySet.of<string>('a', 'b', 'c');
+
+    expect(set.intersection(['c', 'a'].values()).toArray()).toEqual(['a', 'c']);
+    expect(set.difference(['c', 'a'].values()).toArray()).toEqual(['b']);
+  });
+
+  it('should work from a read-only view', () => {
+    const view: ReadonlyKeySet<number> = KeySet.of(1, 2, 3);
+
+    expect(view.union([4]).toArray()).toEqual([1, 2, 3, 4]);
+    expect(view.intersection([2, 5]).toArray()).toEqual([2]);
+    expect(view.difference([2]).toArray()).toEqual([1, 3]);
+  });
+});
+
+describe('HashSet union, intersection and difference', () => {
+  it('should union in order, keeping this set value for an equal value', () => {
+    const p1 = new Point(1, 1);
+    const set = HashSet.of(p1, new Point(2, 2));
+
+    const union = set.union([new Point(1, 1), new Point(3, 3)]);
+
+    expect(union).toBeInstanceOf(HashSet);
+    expect(union.toArray()).toEqual([
+      new Point(1, 1),
+      new Point(2, 2),
+      new Point(3, 3),
+    ]);
+    expect(union.toArray()[0]).toBe(p1);
+  });
+
+  it('should intersect and give the difference in this set order', () => {
+    const view: ReadonlyHashSet<Point> = HashSet.of(
+      new Point(3, 3),
+      new Point(2, 2),
+      new Point(1, 1),
+    );
+
+    expect(
+      view.intersection([new Point(1, 1), new Point(3, 3)]).toArray(),
+    ).toEqual([new Point(3, 3), new Point(1, 1)]);
+    expect(view.difference([new Point(2, 2)]).toArray()).toEqual([
+      new Point(3, 3),
+      new Point(1, 1),
+    ]);
+  });
+});

@@ -37,6 +37,23 @@ export interface ReadonlyKeySet<T extends KeyLike> extends Iterable<T> {
     transform: (value: T) => Iterable<U> & object,
   ): KeySet<U>;
   /**
+   * Returns a new set with this set's values followed by the values of `other`
+   * (an array, a set or any other iterable) that this set does not have. For
+   * values with the same key, this set's value is kept. Does not change either.
+   */
+  union<U extends KeyLike>(other: Iterable<U>): KeySet<T | U>;
+  /**
+   * Returns a new set with this set's values that `other` (an array, a set or
+   * any other iterable) also has, in this set's order. Does not change either.
+   */
+  intersection(other: Iterable<T>): KeySet<T>;
+  /**
+   * Returns a new set with this set's values that `other` (an array, a set or
+   * any other iterable) does not have, in this set's order. Does not change
+   * either.
+   */
+  difference(other: Iterable<T>): KeySet<T>;
+  /**
    * Returns a new array with this set's values, in insertion order. Changing
    * the array does not change this set.
    */
@@ -131,6 +148,22 @@ export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
       for (const item of transform(value)) result.add(item);
     }
     return result;
+  }
+
+  union<U extends KeyLike>(other: Iterable<U>): KeySet<T | U> {
+    const result = new KeySet<T | U>(this);
+    for (const value of other) result.add(value);
+    return result;
+  }
+
+  intersection(other: Iterable<T>): KeySet<T> {
+    const others = new KeySet(other);
+    return this.filter((value) => others.has(value));
+  }
+
+  difference(other: Iterable<T>): KeySet<T> {
+    const others = new KeySet(other);
+    return this.filter((value) => !others.has(value));
   }
 
   toArray(): T[] {
