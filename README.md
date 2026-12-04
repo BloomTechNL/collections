@@ -123,6 +123,15 @@ For keys there are `filterKeys` and `mapKeys`, whose callbacks get `(key, value)
 const byEmail = users.mapKeys((userId, user) => user.email); // KeyMap<string, User>
 ```
 
+To build a map from a list, use the static `associateBy`. It keys each item by the function you pass and keeps the item as the value. Like `mapKeys`, it throws when two items get the same key:
+
+```ts
+const usersById = KeyMap.associateBy(users, (user) => user.id); // KeyMap<UserId, User>
+const lines = KeyMap.associateBy(rows, (row) => `${row.orderId}:${row.lineNo}`); // a string key can combine fields
+```
+
+The sets have `toArray()`, which returns a new array with the values in insertion order.
+
 Each collection also has two static constructors, like `Array.of` and `Array.from`. `of` takes values or entries as arguments. `from` takes an iterable and does the same as the constructor, but you can pass it as a function:
 
 ```ts

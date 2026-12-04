@@ -359,3 +359,30 @@ describe('HashSet flatMap', () => {
     expect([...view.flatMap((n) => [n, n * 10])]).toEqual([1, 10, 2, 20]);
   });
 });
+
+describe('toArray', () => {
+  it('should return the values of a KeySet in insertion order', () => {
+    const u2 = new UserId('u2');
+    const u1 = new UserId('u1');
+    const view: ReadonlyKeySet<UserId> = KeySet.of(u2, u1);
+
+    expect(view.toArray()).toEqual([u2, u1]);
+  });
+
+  it('should return the values of a HashSet in insertion order', () => {
+    const view: ReadonlyHashSet<Point> = HashSet.of(
+      new Point(1, 1),
+      new Point(2, 2),
+    );
+
+    expect(view.toArray()).toEqual([new Point(1, 1), new Point(2, 2)]);
+  });
+
+  it('should return a copy that is independent of the set', () => {
+    const set = KeySet.of<string>('a', 'b');
+    const array = set.toArray();
+    array.push('c');
+
+    expect(set.size).toBe(2);
+  });
+});

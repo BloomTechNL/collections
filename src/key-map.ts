@@ -116,6 +116,27 @@ export class KeyMap<K extends KeyLike, V> implements ReadonlyKeyMap<K, V> {
     return new KeyMap(entries);
   }
 
+  /**
+   * Creates a map from `items`, keyed by `keyOf(item)`, with each item as its
+   * value, in order. Throws an error when two items get the same key, so no
+   * item is lost silently. Can be passed as a function.
+   */
+  static associateBy<T, K extends KeyLike>(
+    this: void,
+    items: Iterable<T>,
+    keyOf: (item: T) => K,
+  ): KeyMap<K, T> {
+    const result = new KeyMap<K, T>();
+    for (const item of items) {
+      const key = keyOf(item);
+      if (result.has(key)) {
+        throw new Error('associateBy got two items with the same key.');
+      }
+      result.set(key, item);
+    }
+    return result;
+  }
+
   get size(): number {
     return this.items.size;
   }

@@ -36,6 +36,11 @@ export interface ReadonlyHashSet<T extends HashLike<T>> extends Iterable<T> {
   flatMap<U extends HashLike<U>>(
     transform: (value: T) => Iterable<U> & object,
   ): HashSet<U>;
+  /**
+   * Returns a new array with this set's values, in insertion order. Changing
+   * the array does not change this set.
+   */
+  toArray(): T[];
 }
 
 /**
@@ -129,6 +134,10 @@ export class HashSet<T extends HashLike<T>> implements ReadonlyHashSet<T> {
       for (const item of transform(value)) result.add(item);
     }
     return result;
+  }
+
+  toArray(): T[] {
+    return [...this.values()];
   }
 
   [Symbol.iterator](): IterableIterator<T> {

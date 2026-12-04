@@ -293,3 +293,39 @@ describe('KeyMap filterKeys and mapKeys', () => {
     expect([...result]).toEqual([['B', 2]]);
   });
 });
+
+describe('KeyMap associateBy', () => {
+  it('should key each item by keyOf, in order', () => {
+    const ada = { id: new UserId('u1'), name: 'Ada' };
+    const grace = { id: new UserId('u2'), name: 'Grace' };
+
+    const map = KeyMap.associateBy([ada, grace], (user) => user.id);
+
+    expect(map).toBeInstanceOf(KeyMap);
+    expect(map.get(new UserId('u2'))).toBe(grace);
+    expect([...map.values()]).toEqual([ada, grace]);
+  });
+
+  it('should accept string keys and any iterable', () => {
+    const map = KeyMap.associateBy(new Set(['ada', 'grace']), (name) =>
+      name.charAt(0),
+    );
+
+    expect([...map]).toEqual([
+      ['a', 'ada'],
+      ['g', 'grace'],
+    ]);
+  });
+
+  it('should throw when two items get the same key', () => {
+    expect(() =>
+      KeyMap.associateBy(['ada', 'alan'], (name) => name.charAt(0)),
+    ).toThrow('associateBy got two items with the same key.');
+  });
+
+  it('should work as an unbound function', () => {
+    const { associateBy } = KeyMap;
+
+    expect(associateBy([1, 2], (n) => n * 10).get(20)).toBe(2);
+  });
+});

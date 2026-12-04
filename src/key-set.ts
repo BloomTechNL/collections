@@ -36,6 +36,11 @@ export interface ReadonlyKeySet<T extends KeyLike> extends Iterable<T> {
   flatMap<U extends KeyLike>(
     transform: (value: T) => Iterable<U> & object,
   ): KeySet<U>;
+  /**
+   * Returns a new array with this set's values, in insertion order. Changing
+   * the array does not change this set.
+   */
+  toArray(): T[];
 }
 
 /**
@@ -126,6 +131,10 @@ export class KeySet<T extends KeyLike> implements ReadonlyKeySet<T> {
       for (const item of transform(value)) result.add(item);
     }
     return result;
+  }
+
+  toArray(): T[] {
+    return [...this.values()];
   }
 
   [Symbol.iterator](): IterableIterator<T> {

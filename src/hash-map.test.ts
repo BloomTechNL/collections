@@ -383,3 +383,22 @@ describe('HashMap filterKeys and mapKeys', () => {
     expect([...result]).toEqual([['B', 2]]);
   });
 });
+
+describe('HashMap associateBy', () => {
+  it('should key each item by keyOf, in order', () => {
+    const a = { at: new Point(1, 2), label: 'a' };
+    const b = { at: new Point(3, 4), label: 'b' };
+
+    const map = HashMap.associateBy([a, b], (item) => item.at);
+
+    expect(map).toBeInstanceOf(HashMap);
+    expect(map.get(new Point(3, 4))).toBe(b);
+    expect([...map.values()]).toEqual([a, b]);
+  });
+
+  it('should throw when two items get equal keys', () => {
+    expect(() => HashMap.associateBy([1, 2], () => new Point(0, 0))).toThrow(
+      'associateBy got two items with the same key.',
+    );
+  });
+});

@@ -141,6 +141,27 @@ export class HashMap<K extends HashLike<K>, V> implements ReadonlyHashMap<
     return new HashMap(entries);
   }
 
+  /**
+   * Creates a map from `items`, keyed by `keyOf(item)`, with each item as its
+   * value, in order. Throws an error when two items get the same key, so no
+   * item is lost silently. Can be passed as a function.
+   */
+  static associateBy<T, K extends HashLike<K>>(
+    this: void,
+    items: Iterable<T>,
+    keyOf: (item: T) => K,
+  ): HashMap<K, T> {
+    const result = new HashMap<K, T>();
+    for (const item of items) {
+      const key = keyOf(item);
+      if (result.has(key)) {
+        throw new Error('associateBy got two items with the same key.');
+      }
+      result.set(key, item);
+    }
+    return result;
+  }
+
   get size(): number {
     return this.order.size;
   }
