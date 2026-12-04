@@ -325,3 +325,61 @@ describe('HashMap filterValues and mapValues', () => {
     expect([...result]).toEqual([['b', 20]]);
   });
 });
+
+describe('HashMap filterKeys and mapKeys', () => {
+  it('should filter by key and value into a new map', () => {
+    const a = new Point(0, 0);
+    const map = HashMap.of([a, 1], [new Point(1, 1), 2], [new Point(5, 5), 3]);
+
+    const filtered = map.filterKeys((key, value) => key.x < 5 && value !== 2);
+
+    expect(filtered).toBeInstanceOf(HashMap);
+    expect([...filtered]).toEqual([[a, 1]]);
+    expect(map.size).toBe(3);
+  });
+
+  it('should narrow the key type with a type guard', () => {
+    const map = HashMap.of<Point | string, number>(
+      [new Point(0, 0), 1],
+      ['a', 2],
+    );
+
+    const byString: HashMap<string, number> = map.filterKeys(
+      (key): key is string => typeof key === 'string',
+    );
+
+    expect([...byString]).toEqual([['a', 2]]);
+  });
+
+  it('should map keys into a new map in the same order', () => {
+    const map = HashMap.of([new Point(1, 2), 'a'], [new Point(3, 4), 'b']);
+
+    const mapped = map.mapKeys((key) => new Point(key.y, key.x));
+
+    expect(mapped).toBeInstanceOf(HashMap);
+    expect([...mapped.keys()].map((p) => [p.x, p.y])).toEqual([
+      [2, 1],
+      [4, 3],
+    ]);
+    expect(mapped.get(new Point(2, 1))).toBe('a');
+  });
+
+  it('should throw when two keys map to equal keys', () => {
+    const map = HashMap.of([new Point(1, 2), 1], [new Point(1, 3), 2]);
+
+    expect(() => map.mapKeys((key) => new Point(key.x, 0))).toThrow(/same key/);
+  });
+
+  it('should work from a read-only view', () => {
+    const view: ReadonlyHashMap<string, number> = HashMap.of(
+      ['a', 1],
+      ['b', 2],
+    );
+
+    const result = view
+      .filterKeys((k) => k !== 'a')
+      .mapKeys((k) => k.toUpperCase());
+
+    expect([...result]).toEqual([['B', 2]]);
+  });
+});

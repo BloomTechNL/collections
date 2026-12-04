@@ -80,6 +80,22 @@ export interface ReadonlyHashMap<K extends HashLike<K>, V> extends Iterable<
    * replaced by `transform(value, key)`. Does not change this map.
    */
   mapValues<U>(transform: (value: V, key: K) => U): HashMap<K, U>;
+  /**
+   * Returns a new map with the entries whose key passes `predicate`, keeping
+   * the original keys and their order. Does not change this map.
+   */
+  filterKeys<L extends K>(
+    predicate: (key: K, value: V) => key is L,
+  ): HashMap<L, V>;
+  filterKeys(predicate: (key: K, value: V) => boolean): HashMap<K, V>;
+  /**
+   * Returns a new map with each key replaced by `transform(key, value)`, in
+   * order. Throws an error when two entries get the same new key, so no value
+   * is lost silently. Does not change this map.
+   */
+  mapKeys<L extends HashLike<L>>(
+    transform: (key: K, value: V) => L,
+  ): HashMap<L, V>;
 }
 
 /**
@@ -213,6 +229,32 @@ export class HashMap<K extends HashLike<K>, V> implements ReadonlyHashMap<
   mapValues<U>(transform: (value: V, key: K) => U): HashMap<K, U> {
     const result = new HashMap<K, U>();
     for (const [key, value] of this) result.set(key, transform(value, key));
+    return result;
+  }
+
+  filterKeys<L extends K>(
+    predicate: (key: K, value: V) => key is L,
+  ): HashMap<L, V>;
+  filterKeys(predicate: (key: K, value: V) => boolean): HashMap<K, V>;
+  filterKeys(predicate: (key: K, value: V) => boolean): HashMap<K, V> {
+    const result = new HashMap<K, V>();
+    for (const [key, value] of this) {
+      if (predicate(key, value)) result.set(key, value);
+    }
+    return result;
+  }
+
+  mapKeys<L extends HashLike<L>>(
+    transform: (key: K, value: V) => L,
+  ): HashMap<L, V> {
+    const result = new HashMap<L, V>();
+    for (const [key, value] of this) {
+      const newKey = transform(key, value);
+      if (result.has(newKey)) {
+        throw new Error('mapKeys mapped two keys to the same key.');
+      }
+      result.set(newKey, value);
+    }
     return result;
   }
 

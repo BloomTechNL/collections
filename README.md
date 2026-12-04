@@ -117,6 +117,12 @@ const lengths = names
   .mapValues((name) => name.length); // KeyMap<UserId, number>
 ```
 
+For keys there are `filterKeys` and `mapKeys`, whose callbacks get `(key, value)`. `filterKeys` narrows the key type when you pass a type guard. `mapKeys` throws when two keys map to the same new key, so no value is lost silently:
+
+```ts
+const byEmail = users.mapKeys((userId, user) => user.email); // KeyMap<string, User>
+```
+
 Each collection also has two static constructors, like `Array.of` and `Array.from`. `of` takes values or entries as arguments. `from` takes an iterable and does the same as the constructor, but you can pass it as a function:
 
 ```ts
