@@ -403,6 +403,25 @@ describe('HashMap associateBy', () => {
   });
 });
 
+describe('HashMap associateWith', () => {
+  it('should map each key to valueOf(key), in order', () => {
+    const map = HashMap.associateWith(
+      [new Point(1, 2), new Point(3, 4)],
+      (p) => p.x + p.y,
+    );
+
+    expect(map).toBeInstanceOf(HashMap);
+    expect(map.get(new Point(3, 4))).toBe(7);
+    expect([...map.values()]).toEqual([3, 7]);
+  });
+
+  it('should throw when two keys are equal', () => {
+    expect(() =>
+      HashMap.associateWith([new Point(0, 0), new Point(0, 0)], () => 0),
+    ).toThrow('associateWith got the same key twice.');
+  });
+});
+
 describe('HashMap valueSet', () => {
   const home = { at: new Point(1, 2), label: 'home' };
   const work = { at: new Point(3, 4), label: 'work' };

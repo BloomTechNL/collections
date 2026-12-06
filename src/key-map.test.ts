@@ -330,6 +330,42 @@ describe('KeyMap associateBy', () => {
   });
 });
 
+describe('KeyMap associateWith', () => {
+  it('should map each key to valueOf(key), in order', () => {
+    const map = KeyMap.associateWith(
+      [new UserId('u1'), new UserId('u2')],
+      (id) => id.value.toUpperCase(),
+    );
+
+    expect(map).toBeInstanceOf(KeyMap);
+    expect([...map.keys()]).toEqual([new UserId('u1'), new UserId('u2')]);
+    expect(map.get(new UserId('u2'))).toBe('U2');
+  });
+
+  it('should accept string keys and any iterable', () => {
+    const map = KeyMap.associateWith(new Set(['ada', 'grace']), (name) =>
+      name.toUpperCase(),
+    );
+
+    expect([...map]).toEqual([
+      ['ada', 'ADA'],
+      ['grace', 'GRACE'],
+    ]);
+  });
+
+  it('should throw when a key appears twice', () => {
+    expect(() =>
+      KeyMap.associateWith([new UserId('u1'), new UserId('u1')], () => 0),
+    ).toThrow('associateWith got the same key twice.');
+  });
+
+  it('should work as an unbound function', () => {
+    const { associateWith } = KeyMap;
+
+    expect(associateWith([1, 2], (n) => n * 10).get(2)).toBe(20);
+  });
+});
+
 describe('KeyMap valueSet', () => {
   const ada = { id: new UserId('u1'), name: 'Ada' };
   const grace = { id: new UserId('u2'), name: 'Grace' };

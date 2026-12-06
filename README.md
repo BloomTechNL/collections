@@ -136,6 +136,12 @@ const usersById = KeyMap.associateBy(users, (user) => user.id); // KeyMap<UserId
 const lines = KeyMap.associateBy(rows, (row) => `${row.orderId}:${row.lineNo}`); // a string key can combine fields
 ```
 
+The static `associateWith` goes the other way: the items become the keys, and the function you pass gives each key's value. It throws when the same key appears twice:
+
+```ts
+const scores = KeyMap.associateWith(userIds, (userId) => scoreOf(userId)); // KeyMap<UserId, number>
+```
+
 `KeySet` and `HashSet` have a static `associateBy` too. It makes a set of the items themselves, which can be of any type, compared by the key the function gives. The set keeps comparing that way in `has`, `add`, `delete`, `filter`, `union`, `intersection` and `difference`, while `map` and `flatMap` return a plain set. It throws when two items get the same key:
 
 ```ts

@@ -145,6 +145,26 @@ export class KeyMap<K extends KeyLike, V> implements ReadonlyKeyMap<K, V> {
     return result;
   }
 
+  /**
+   * Creates a map from `keys`, with `valueOf(key)` as each key's value, in
+   * order. Throws an error when two keys are the same, so no value is lost
+   * silently. Can be passed as a function.
+   */
+  static associateWith<K extends KeyLike, V>(
+    this: void,
+    keys: Iterable<K>,
+    valueOf: (key: K) => V,
+  ): KeyMap<K, V> {
+    const result = new KeyMap<K, V>();
+    for (const key of keys) {
+      if (result.has(key)) {
+        throw new Error('associateWith got the same key twice.');
+      }
+      result.set(key, valueOf(key));
+    }
+    return result;
+  }
+
   get size(): number {
     return this.items.size;
   }
