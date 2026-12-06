@@ -564,3 +564,50 @@ describe('HashSet associateBy', () => {
     );
   });
 });
+
+describe('KeySet as a key', () => {
+  it('should give sets with the same values the same key, in any order', () => {
+    expect(KeySet.of('a', 'b').key()).toBe(KeySet.of('b', 'a').key());
+    expect(KeySet.of('a').key()).not.toBe(KeySet.of('a', 'b').key());
+  });
+
+  it('should tell strings and numbers apart', () => {
+    expect(KeySet.of(1).key()).not.toBe(KeySet.of('1').key());
+    expect(KeySet.of(NaN).key()).not.toBe(KeySet.of(Infinity).key());
+  });
+
+  it('should not be fooled by commas inside strings', () => {
+    expect(KeySet.of('a,b').key()).not.toBe(KeySet.of('a', 'b').key());
+  });
+
+  it('should work as a value in a KeySet', () => {
+    const groups = KeySet.of(
+      KeySet.of(new UserId('u1'), new UserId('u2')),
+      KeySet.of(new UserId('u2'), new UserId('u1')),
+      KeySet.of(new UserId('u3')),
+    );
+
+    expect(groups.size).toBe(2);
+    expect(groups.has(KeySet.of(new UserId('u3')))).toBe(true);
+  });
+
+  it('should nest', () => {
+    const a = KeySet.of<KeySet<number>>(KeySet.of(1, 2), KeySet.of(3));
+    const b = KeySet.of<KeySet<number>>(KeySet.of(3), KeySet.of(2, 1));
+
+    expect(a.key()).toBe(b.key());
+  });
+
+  it('should compare a set from associateBy by its keyOf keys', () => {
+    const one = KeySet.associateBy([{ id: 1, name: 'Ada' }], (u) => u.id);
+    const other = KeySet.associateBy([{ id: 1, name: 'Copy' }], (u) => u.id);
+
+    expect(one.key()).toBe(other.key());
+  });
+
+  it('should be accepted through the readonly type', () => {
+    const view: ReadonlyKeySet<string> = KeySet.of('a');
+
+    expect(KeySet.of(view).has(KeySet.of('a'))).toBe(true);
+  });
+});

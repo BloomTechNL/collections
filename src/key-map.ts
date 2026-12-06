@@ -1,3 +1,4 @@
+import { encodeId, idOf, isKeyLike } from './key-id.js';
 import { KeySet } from './key-set.js';
 
 /**
@@ -16,10 +17,6 @@ export interface Keyable {
  */
 export type KeyLike = Keyable | string | number;
 
-function idOf(key: KeyLike): string | number {
-  return typeof key === 'string' || typeof key === 'number' ? key : key.key();
-}
-
 interface Entry<K, V> {
   readonly key: K;
   value: V;
@@ -31,7 +28,8 @@ interface Entry<K, V> {
  * not change the map. It is a type only: it does not stop the code that holds
  * the `KeyMap` from changing it.
  */
-export interface ReadonlyKeyMap<K extends KeyLike, V> extends Iterable<[K, V]> {
+export interface ReadonlyKeyMap<K extends KeyLike, V>
+  extends Iterable<[K, V]>, Keyable {
   readonly size: number;
   get(key: K): V | undefined;
   has(key: K): boolean;
@@ -83,6 +81,14 @@ export interface ReadonlyKeyMap<K extends KeyLike, V> extends Iterable<[K, V]> {
    * is lost silently. Does not change this map.
    */
   mapKeys<L extends KeyLike>(transform: (key: K, value: V) => L): KeyMap<L, V>;
+  /**
+   * Returns this map's key, so a map can be a key or value in a `KeyMap` or
+   * `KeySet`. Two maps get the same key when they have the same keys with the
+   * same values, in any order. The values must be keys too: strings, numbers
+   * or `Keyable` values, else it throws an error. The key follows the map's
+   * contents, so don't change a map while it is used as a key.
+   */
+  key(): string;
 }
 
 /**
@@ -267,6 +273,20 @@ export class KeyMap<K extends KeyLike, V> implements ReadonlyKeyMap<K, V> {
       result.set(newKey, value);
     }
     return result;
+  }
+
+  key(): string {
+    const entries: [string, string][] = [];
+    for (const [id, entry] of this.items) {
+      if (!isKeyLike(entry.value)) {
+        throw new Error(
+          'key got a value that is not a string, number or Keyable.',
+        );
+      }
+      entries.push([encodeId(id), encodeId(idOf(entry.value))]);
+    }
+    entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `Map{${entries.map(([k, v]) => `${k}:${v}`).join(',')}}`;
   }
 
   [Symbol.iterator](): IterableIterator<[K, V]> {

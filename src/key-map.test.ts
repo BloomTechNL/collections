@@ -401,3 +401,52 @@ describe('KeyMap valueSet', () => {
     expect(values.toArray()).toEqual(['b']);
   });
 });
+
+describe('KeyMap as a key', () => {
+  it('should give maps with the same entries the same key, in any order', () => {
+    const a = KeyMap.of(['x', 1], ['y', 2]);
+    const b = KeyMap.of(['y', 2], ['x', 1]);
+
+    expect(a.key()).toBe(b.key());
+    expect(a.key()).not.toBe(KeyMap.of(['x', 1], ['y', 3]).key());
+    expect(a.key()).not.toBe(KeyMap.of(['x', 2], ['y', 1]).key());
+  });
+
+  it('should compare Keyable keys and values by their key()', () => {
+    const a = KeyMap.of([new UserId('u1'), new UserId('u2')]);
+    const b = KeyMap.of([new UserId('u1'), new UserId('u2')]);
+
+    expect(a.key()).toBe(b.key());
+  });
+
+  it('should differ from a KeySet with the same contents', () => {
+    expect(new KeyMap<string, string>().key()).not.toBe(
+      new KeySet<string>().key(),
+    );
+  });
+
+  it('should work as a key in a KeyMap', () => {
+    const prices = KeyMap.of([KeyMap.of(['size', 'L'], ['color', 'red']), 25]);
+
+    expect(prices.get(KeyMap.of(['color', 'red'], ['size', 'L']))).toBe(25);
+  });
+
+  it('should accept KeySets as values', () => {
+    const a = KeyMap.of(['team', KeySet.of('ada', 'grace')]);
+    const b = KeyMap.of(['team', KeySet.of('grace', 'ada')]);
+
+    expect(a.key()).toBe(b.key());
+  });
+
+  it('should throw when a value is not a key', () => {
+    expect(() => KeyMap.of(['x', { name: 'Ada' }]).key()).toThrow(
+      'key got a value that is not a string, number or Keyable.',
+    );
+  });
+
+  it('should be accepted through the readonly type', () => {
+    const view: ReadonlyKeyMap<string, number> = KeyMap.of(['x', 1]);
+
+    expect(KeyMap.of([view, 'found']).get(KeyMap.of(['x', 1]))).toBe('found');
+  });
+});

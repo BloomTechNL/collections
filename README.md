@@ -149,6 +149,15 @@ const people = KeySet.associateBy(users, (user) => user.id); // KeySet<User>
 people.has(otherUserWithSameId); // true
 ```
 
+`KeyMap` and `KeySet` are `Keyable` themselves, so they can be keys and values in other maps and sets. Two sets get the same key when they have the same values, and two maps when they have the same keys with the same values, in any order. A map's values must be keys too (strings, numbers or `Keyable` values), or `key()` throws. The key follows the contents, so don't change a map or set while it is used as a key:
+
+```ts
+const prices = KeyMap.of([KeyMap.of(['size', 'L'], ['color', 'red']), 25]);
+prices.get(KeyMap.of(['color', 'red'], ['size', 'L'])); // 25
+
+const groups = KeySet.of(KeySet.of('ada', 'grace'), KeySet.of('grace', 'ada')); // size 1
+```
+
 The sets have `toArray()`, which returns a new array with the values in insertion order.
 
 They also have `union`, `intersection` and `difference`, which take any iterable (an array, another set) and return a new set. Results follow this set's order, and `union` appends the new values of the other. Where both have the same value, this set's value is kept:

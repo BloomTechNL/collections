@@ -1,4 +1,5 @@
-import { KeyMap, type KeyLike } from './key-map.js';
+import { encodeId, idOf } from './key-id.js';
+import { KeyMap, type Keyable, type KeyLike } from './key-map.js';
 
 /**
  * The read-only view of a `KeySet`: everything except `add`, `delete` and
@@ -6,7 +7,7 @@ import { KeyMap, type KeyLike } from './key-map.js';
  * not change the set. It is a type only: it does not stop the code that holds
  * the `KeySet` from changing it.
  */
-export interface ReadonlyKeySet<T> extends Iterable<T> {
+export interface ReadonlyKeySet<T> extends Iterable<T>, Keyable {
   readonly size: number;
   has(value: T): boolean;
   forEach(
@@ -61,6 +62,14 @@ export interface ReadonlyKeySet<T> extends Iterable<T> {
    * the array does not change this set.
    */
   toArray(): T[];
+  /**
+   * Returns this set's key, so a set can be a key or value in a `KeyMap` or
+   * `KeySet`. Two sets get the same key when they have the same keys, in any
+   * order. In a set made by `associateBy`, that is the keys `keyOf` gives. The
+   * key follows the set's contents, so don't change a set while it is used as
+   * a key.
+   */
+  key(): string;
 }
 
 /**
@@ -208,6 +217,13 @@ export class KeySet<T> implements ReadonlyKeySet<T> {
 
   toArray(): T[] {
     return [...this.values()];
+  }
+
+  key(): string {
+    const ids: string[] = [];
+    for (const key of this.items.keys()) ids.push(encodeId(idOf(key)));
+    ids.sort();
+    return `Set{${ids.join(',')}}`;
   }
 
   [Symbol.iterator](): IterableIterator<T> {
